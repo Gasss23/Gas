@@ -1,426 +1,357 @@
 # HANDOFF — Dossier di fine sessione
 
-**Sessione:** 2026-12-29 — comandi sul Mac, fetta 6: la sonda prova di più, note basse della gabbia (sotto-chat di M1; `reports/proposta_comandi_mac.md` §7)
+**Sessione:** 2026-12-22 → 2026-12-29 — ricerca sul web per Gas: proposta, fette 1-2 e correzioni del secondo passaggio di M1 (sotto-chat di M1, ramo `claude/ricerca-web`)
 
 ---
 
 ## §0 DECISIONI UMANE RICHIESTE
 
-1. Merge della PR #567 (https://github.com/Gasss23/Gas/pull/567): **basta questo**. Il ramo contiene per intero #561, #562 e #564 ed è allineato a main (con #568 e #569): GitHub segna mergiate anche quelle. La #564 da sola ora ha conflitti con main e non va riallineata. È una fetta di sicurezza e tocca `scripts/` e `.github/`: `verifica-bot` sarà neutral, quindi il merge lo decide l'operatore (CLAUDE.md §10). Prima servono, su questa testa: CI, bot e verifica esterna; il controllo di M1 che la sua MEDIA sulla #564 (S-1, https://github.com/Gasss23/Gas/pull/564#issuecomment-8165894581) è chiusa; la prova della sonda sul Mac («Da fare sul Mac» nello stato), che non installa niente e non tocca `~/Gas`.
-2. PR a parte sulla macchina di controllo, da assegnare (M1): `python3 -I -c` al posto di `python3 -c` in `.claude/hooks/promemoria_end.sh` e `.claude/hooks/review_gate.sh`. Oggi un ramo con una cartella `json/` nella radice fa girare il suo codice al primo hook. Raccomandazione: sì, prima di riprendere PR di altri.
-3. Account GitHub di Gas, solo se si vuole usare `/proponi`: secondo account, fork e token classico col solo `public_repo` (passi in `scripts/gabbia/LEGGIMI.md`). Senza, il resto funziona e il comando non viene proposto.
-4. Regola di merge per il codice di Gas (§8 della proposta): quando un agente riprende una PR di Gas, il merge resta all'operatore anche col verdetto pulito. Raccomandazione: sì.
-5. PR aperte da Gas da solo, di notte: non costruite, scelta a parte dopo le prime PR chieste a mano.
+1. Merge della PR #547 (https://github.com/Gasss23/Gas/pull/547), numero e URL dall'API di GitHub (`gh api repos/Gasss23/Gas/pulls`; `gh pr` non è disponibile in questo ambiente). Fetta di sicurezza: M1 rifà il secondo passaggio su questo push, poi la regola di merge di CLAUDE.md §10.
+2. Motore di ricerca (operatore): Brave Search API (proposto) o Tavily; prezzo e termini da controllare sulle pagine ufficiali (link in `reports/proposta_ricerca_web.md`), non raggiungibili dal container.
+3. Chiave `GAS_BRAVE_API_KEY` in `~/Gas/.env` sul Mac: segreto, la crea l'operatore e la mette lui o M1 col suo sì.
 
 ---
 
 ## §1 SCOPE & ESITO FETTE
 
-- **Bot (https://github.com/Gasss23/Gas/pull/567#pullrequestreview-6538522605) e verifica esterna (https://github.com/Gasss23/Gas/pull/567#issuecomment-8170422405) su 76fd40d6: APPROVATO CON RISERVE**, nessuna ALTA o MEDIA: `CHIUSE` in 663bf546.
-  - Bot V-1 e verifica esterna V-2, BASSE: `/proponi_…` prepara la PR in un processo a parte e l'esito arriva in privato; prima il bot Telegram non leggeva altri messaggi, `/blocca` compreso.
-  - Verifica esterna V-1 BASSA: un pacchetto in una cartella di `scripts/`, che prenderebbe il posto di uno script di controllo, non si propone.
-  - Verifica esterna V-3 e V-4 e bot V-2, COSMETICHE: disco pieno alla copia di prova, caratteri ad uso privato, un nome pubblico e una riga lunga.
-- **Secondo passaggio di M1 sulla #567 su 9dd6ff71, APPROVATO CON RISERVE** (https://github.com/Gasss23/Gas/pull/567#issuecomment-8169162289), solo note basse: `CHIUSE` in c8d957a6. S-1 BASSA: la sonda prova anche `::1`. S-2 BASSA: conta come diniego solo l'uscita di `curl` per «non connesso», con un controllo positivo, e il messaggio dice cosa è successo. S-3 COSMETICA: solo gli errori del computer danno «non provata».
-- **Secondo passaggio di M1 sulla #564 su b95d5827** (https://github.com/Gasss23/Gas/pull/564#issuecomment-8165894581), una MEDIA che bloccava il merge: corretta in 79284f04, che è in questo ramo. **M1 deve ancora confermarlo su questa testa**.
-- **La sonda prova di più** (secondo passaggio di M1 sulla #560, https://github.com/Gasss23/Gas/pull/560#issuecomment-8119724444): `FATTA`. S-2: socket Unix nella copia, indirizzo IP, altra porta e un altro nome nel tunnel di un sito permesso. S-3: con la porta occupata il doctor dice come sapere chi la tiene. S-4: limite scritto in `modules/web/proxy.py`. S-6: i file scritti fuori da una gabbia bucata, che solo l'amministratore può togliere, vengono nominati.
-- **S-5 di M1 sulla #560** (cartella madre che è un collegamento, COSMETICA): `DEFERITA — cambia scripts/gabbia/lancia.sh, quindi chiede di reinstallare la gabbia con la password dell'operatore; al prossimo cambio di quel file`.
-- **Bot sulla #564 su 528b5656, APPROVATO CON RISERVE** (https://github.com/Gasss23/Gas/pull/564#pullrequestreview-6537683151): `CHIUSE`. V-1 BASSA: i file sciolti in `scripts/`, la catena di controllo, non si propongono. V-2 BASSA (anche R-1137G-1): i report con regole e decisioni sono fra i file da guardare. V-3 COSMETICA: al posto di un comando che sarebbe rifiutato Gas dice il perché.
-- **Verifica esterna sulla #564 su 528b5656, APPROVATO CON RISERVE** (https://github.com/Gasss23/Gas/pull/564#issuecomment-8167847611), nessuna ALTA o MEDIA: `CHIUSE`. V-1 BASSA: altri caratteri che non si vedono, tabulazioni in mezzo alle righe, fine riga mescolati. V-2 BASSA e V-4 COSMETICA: come V-1, V-2 e V-3 del bot. V-3 COSMETICA: un `/proponi` scritto a metà riceve l'uso. V-5 COSMETICA: commento sul tetto, misura giusta.
-- **Bot sulla #562 su 25a12345** (https://github.com/Gasss23/Gas/pull/562#pullrequestreview-6536709760): `CHIUSE`. V-1 BASSA: `ferma` su un lavoro rimasto senza chi lo segue prende il turno della gabbia prima di uccidere; con un doctor in corso non uccide e lo dice. V-2 COSMETICA: la docstring di `tests/conftest.py` dice cosa isola davvero.
+- **Proposta — `reports/proposta_ricerca_web.md`**: `FATTA` (aggiornata il 26-12 con S-1, S-3, S-4 e V-4).
+- **Fetta 1 — `modules/web/cerca.py`** (1fc2b5d0): `FATTA`.
+- **Fetta 2 — aggancio in `gas.py` e nel cancello** (734df8c1): `FATTA`.
+- **Correzioni del secondo passaggio di M1 e della verifica esterna** (947e24ef): `FATTA`. S-1 MEDIA (nomi, email e telefoni di rubrica e CRM o dati personali in query o URL → firma; contatti illeggibili → firma), S-2 (scadenza complessiva), S-3 (URL dei risultati una volta sola, l'eccezione decade dopo una lettura non web), S-4 (risultati di cerca_web oscurati su disco e nella compressione; impronta della storia sulla forma da disco), S-5 e V-3 («·» e «:» separatori), V-2 (a capo → spazi), V-4 (proposta).
+- **Merge di origin/main 2291c4be** (d4461ecc): `FATTA`, conflitti solo nei report e nella memoria del revisore.
+- **Fetta 3 — chiave sul Mac**: `DEFERITA` — aspetta le decisioni 2 e 3.
 
 ---
 
 ## §2 GIT DIFF --STAT (sessione)
 
-BASE = d1850a26 (merge-base con main; il diff comprende #561, #562 e #564).
-
 ```
- .claude/agents/memoria_revisore.md |   71 ++++++++++++++++
- .github/workflows/ci.yml           |    2 +-
- .gitignore                         |    2 +
- gas.py                             |  126 +++++++++++++++++++++++++++-
- modules/gabbia/__init__.py         |  150 ++++++++++++++++++++++++---------
- modules/gabbia/lavoro.py           | 1038 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
- modules/gabbia/proposta.py         |  324 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
- modules/gabbia/rete.py             |   15 ++--
- modules/gate/gate.py               |    3 +-
- modules/sottofondo/__init__.py     |   18 +++-
- modules/telegram/bot.py            |  130 +++++++++++++++++++++++++++--
- modules/web/proxy.py               |   55 ++++++++++---
- reports/bacheca.md                 |    1 +
- reports/diff_sessione.md           |   22 +++--
+ .claude/agents/memoria_revisore.md |  11 +++
+ gas.py                             | 172 ++++++++++++++++++++++++++++++--
+ modules/gate/gate.py               |  14 +++
+ modules/web/cerca.py               | 304 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+ reports/diff_sessione.md           |  21 ++--
  reports/handoff.md                 | n/d
- reports/proposta_comandi_mac.md    |   77 ++++++++++-------
- reports/roadmap.md                 |    4 +-
- reports/stato_progetto.md          |   91 ++++++++++++++------
- reports/stato_storico.md           |   25 ++++++
- reports/ultimo_report.md           |   72 ++++++++--------
- scripts/gabbia/LEGGIMI.md          |  168 +++++++++++++++++++++++++++++++++----
- tests/conftest.py                  |   13 +++
- tests/test_unit_gabbia.py          |  260 ++++++++++++++++++++++++++++++++++++++++++++++++++++------
- tests/test_unit_gabbia_lavoro.py   | 1616 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
- tests/test_unit_gabbia_proposta.py |  636 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
- tests/test_unit_gate.py            |    2 +
- tests/test_unit_kernel.py          |    4 +
- tests/test_unit_sottofondo.py      |   20 +++++
- tests/test_unit_telegram_voce.py   |    3 +
- tests/test_unit_voce_ascolto.py    |    6 +-
- tests/test_unit_web_proxy.py       |  113 +++++++++++++++++++++++++
+ reports/proposta_ricerca_web.md    |  57 +++++++++++
+ reports/stato_progetto.md          |   7 +-
+ reports/ultimo_report.md           |  45 +++------
+ tests/test_unit_kernel.py          | 264 +++++++++++++++++++++++++++++++++++++++++++++++++
+ tests/test_unit_web_cerca.py       | 267 ++++++++++++++++++++++++++++++++++++++++++++++++++
 ```
 
-NB: la riga di `reports/handoff.md` porta `n/d` (il suo conteggio non è misurabile mentre si scrive) e la riga di totale è tolta (regola «n/d», decisione dell'operatore del 24-10).
+NB: regola «n/d» (operatore, 2026-10-24): il conteggio di `reports/handoff.md` non è misurabile al momento della scrittura; tolta la riga di totale. Base = merge-base con origin/main dopo il merge (2291c4be).
 
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
-19bd54b8 Merge origin/main (#569) in claude/mac-gabbia-fetta6: solo report
-663bf546 fix(gabbia): la PR di Gas si prepara in un processo a parte; note di bot e verifica esterna sulla #567
-76fd40d6 docs(fine-task): #567 da sola al posto di #561, #562 e #564, note di M1 chiuse, verdetti #1141-G e #1142-G, stato e report
-577aaa8a Merge origin/main (#568) in claude/mac-gabbia-fetta6: solo report
-c8d957a6 fix(gabbia): la sonda prova anche ::1 e conta come diniego solo il «non connesso» di curl
-9dd6ff71 docs(fine-task): fetta 6 dei comandi sul Mac (#567, in bozza), verdetti da #1138-G a #1140-G, giri sulla #564, stato e report
-c8428204 docs(gabbia): commento sul tetto degli spazi strani, misura giusta (R-1139G-1)
-ae9b62f7 fix(gabbia): la sonda prova anche IP, altre porte, socket Unix e nomi scambiati; note basse sulla PR di Gas
-528b5656 docs(fine-task): #564 dopo il secondo passaggio di M1, verdetti da #1135-G a #1137-G, main unito, stato e report
-4b2a885d Merge origin/main (#565, #566) in claude/mac-gabbia-fetta5: solo report
-79284f04 fix(gabbia): Gas non propone file che agiscono appena scaricato il ramo; comando legato alle modifiche lette
-a1777c16 Merge origin/main (#563, CRM) in claude/mac-gabbia-fetta5
-b95d5827 docs(fine-task): #564, run e commit aggiornati nell'handoff
-7ad01b1c docs(fine-task): gabbia installata sul Mac (M1, 28-12), basta mergiare la #564, stato e report
-4fdef3a0 docs(fine-task): #564 dopo la verifica esterna e riallineata a main, verdetti #1132-G e #1134-G, stato e report
-00012505 fix(gabbia): «/lavora ?» risponde con l'uso; test instabile della registrazione della voce
-206be71d Merge della #562 riallineata a main (#559) in claude/mac-gabbia-fetta5
-074d18ab chore(revisore): memoria review #1132-G
-ec2c53c9 fix(gabbia): note della verifica esterna sulla #564 e riserve della review #1131-G
-25a12345 docs(fine-task): #562 riallineata a main dopo la #559, verdetto #1133-G, CI rossa spiegata, stato e report
-ea625449 Merge origin/main (#559, regole del secondo passaggio) in claude/mac-gabbia-fetta4
-6cd4388d Merge della #562 riallineata a main (#560) in claude/mac-gabbia-fetta5
-6c6f63c2 docs(fine-task): #562 riallineata a main dopo la #560, giri del bot e della verifica esterna, stato e report
-5cfa8af8 Merge origin/main (#560) in claude/mac-gabbia-fetta4
-b0c50e7c docs(fine-task): fetta 5 dei comandi sul Mac (#564), verdetti #1130-G e #1131-G, stato e report
-01abaa3d fix(gabbia): riserve della review #1130-G e tre punti di M1 sulla #561
-7ffe850f feat(gabbia): fetta 5 dei comandi sul Mac — Gas apre la pull request da un account suo
-7879f1da docs(fine-task): #562 riallineata a main dopo #556 e #558, verdetto #1129-G, secondi passaggi di M1, stato e report
-cb4246de fix(gabbia): niente pezzi di token nella lamentela di git tagliata; due testi
-0d655f7e Merge della #561 riallineata a main (#556, #558) in claude/mac-gabbia-fetta4
-44b21dc1 docs(fine-task): #561 riallineata a main dopo #556 e #558, verdetto #1128-G, stato e report
-9115e473 fix(gabbia): la sonda prova anche le cartelle temporanee degli utenti e il volume dati
-0217f2de Merge della #560 riallineata a main (#556, #558) in claude/mac-gabbia-fetta3
-26f0c55a docs(fine-task): #562 dopo le verifiche esterne su c93a274a e 1f44cfef, verdetto #1126-G, stato e report
-4373020a fix(gabbia): un avviso di git non butta più il lavoro; le modifiche vanno solo a chi le ha chieste
-c93a274a docs(fine-task): #562 riallineata, ultime note chiuse, verdetti da #1123-G a #1125-G, stato e report
-bff5214f fix(gabbia): /coda e «a che punto sei?» nominano il lavoro nella gabbia; suite isolate dai lavori veri
-af18b5fd Merge della #561 riallineata (main con #544, #542, #555; #560) in claude/mac-gabbia-fetta4
-1f44cfef docs(fine-task): #561 riallineata, note sulla #560 chiuse, verdetti #1121-G e #1122-G, stato e report
-06c28e2c fix(gabbia): il proxy tiene la porta anche su ::1; note di bot e verifica esterna sulla #560
-73169589 Merge della #560 riallineata a main (#544, #542, #555) in claude/mac-gabbia-fetta3
-129ada9e docs(fine-task): #562 dopo il secondo giro di verifica esterna, verdetti #1118-G e #1119-G, stato e report
-5ed98b27 fix(gabbia): la raccolta si ferma se non vede tutto, e dice perché
-bb6fe6db docs(fine-task): #562 dopo la verifica esterna, verdetti #1116-G e #1117-G, stato e report
-e13b1812 Merge claude/mac-gabbia-fetta3 (eb7fce35) in claude/mac-gabbia-fetta4: codice già portato in 1330db70, conflitti solo nei report
-312cc9eb chore(revisore): memoria review #1117-G
-1330db70 fix(gabbia): la base del confronto la manda Gas, chi lavora non può più nascondere modifiche
-eb7fce35 docs(fine-task): #561, data del segno di arresto, verdetto #1115-G, stato e report
-245f1821 fix(gabbia): la data del segno di arresto la scrive Gas, non il file system
-0a4f4f38 docs(fine-task): fetta 4 dei comandi sul Mac (#562), verdetti #1109-G, #1112-G, #1113-G e #1114-G, stato e report
-d55caf43 Merge claude/mac-gabbia-fetta3 (solo report) in claude/mac-gabbia-fetta4
-b9174131 chore(revisore): memoria review #1114-G
-f426baa9 fix(gabbia): arresto anche se muore chi segue il lavoro, finestra chiusa e spegnimento come «ferma»
-94e7c9af feat(gabbia): fetta 4 dei comandi sul Mac — le modifiche fatte da Gas arrivano su Telegram
-45dd288c docs(fine-task): #561, verdetto #1106-G vero al posto della copia del #1107-G, esito del secondo giro di verifica esterna
-076748e4 docs(fine-task): #561 dopo la verifica esterna, verdetti #1110-G e #1111-G, stato e report
-3bf8a073 fix(gabbia): punti della verifica esterna #561 — ferma dal terminale, Ctrl-C, cartella unica
-be30754b test(gabbia): la copia vecchia del test è già passata al gruppo (CI rossa da utente normale)
-c026c037 docs(fine-task): fetta 3 dei comandi sul Mac (#561), verdetti da #1103-G a #1108-G, stato e report
-54834d70 feat(gabbia): fetta 3 dei comandi sul Mac — Gas lavora sul proprio codice in una copia dentro la gabbia
+d4461ecc merge: origin/main (2291c4be) in claude/ricerca-web; conflitti solo nei report e nella memoria del revisore
+947e24ef fix(web): S-1 nomi e dati dei clienti alla firma, URL una volta sola, risultati non su disco, scadenza complessiva (secondo passaggio M1, verifica esterna #547)
+2e9b816a chore(revisore): memoria review #1076 — APPROVATO CON RISERVE
+0b9a9ef7 chore(revisore): memoria review #1075 — BOCCIATO
+27243da1 docs(ricerca-web): report di fine task, stato, handoff (PR #547)
+734df8c1 feat(gas): cerca_web e leggi_pagina come strumenti di Gas, cancello e diario (fetta 2 ricerca web)
+1bd87cfb chore(revisore): memoria review #1074 — APPROVATO CON RISERVE
+3b99e225 chore(revisore): memoria review #1073 — APPROVATO CON RISERVE
+1fc2b5d0 feat(web): cerca_web su Brave Search API, query senza dati personali, esito NON FIDATO + proposta ricerca web (fetta 1)
+41dec3d2 chore(revisore): memoria review #1072 — APPROVATO CON RISERVE
+95d717ca chore(revisore): memoria review #1071 — APPROVATO CON RISERVE
 ```
 
-NB: il commit di fine-task che contiene questo file non compare in questo log, per costruzione. Di questa fetta sono ae9b62f7, c8428204, 9dd6ff71, c8d957a6, 577aaa8a, 76fd40d6, 663bf546 e 19bd54b8; gli altri sono della #564 e delle PR sotto.
+NB: il commit di fine-task che contiene questo file non compare in questo log, per costruzione.
 
 ## §4 VERDETTO DEL REVISORE (per commit motore)
 
-Commit ae9b62f7 (tutta la fetta): review #1138-G su una prima versione, mai messa in un commit, e #1139-G su quella committata. Commit c8428204 (un commento): review #1140-G. Commit c8d957a6 (secondo passaggio di M1): review #1141-G su una prima versione, mai messa in un commit, e #1142-G su quella committata. Commit 663bf546 (note del bot e della verifica esterna su 76fd40d6): review #1143-G su una prima versione, mai messa in un commit, e #1144-G su quella committata. Merge 577aaa8a (#568 da main) e 19bd54b8 (#569 da main): solo report, nessuna review. Verdetti integrali; tolte solo le note per chi committa, che il revisore ha messo fuori dal verdetto.
-
-I commit della #564 compresi nel ramo hanno i loro verdetti nel suo handoff (`git show 528b5656:reports/handoff.md`, §4).
-
-Review #1138-G (prima versione, mai messa in un commit):
+### Commit 1fc2b5d — review #1071-WEB (primo giro, incollato integrale)
 
 ## VERDETTO: APPROVATO CON RISERVE
 
-Review #1138-G — fetta nuova, chiude le note basse rimaste sulla gabbia. Diff in stage di `claude/mac-gabbia-fetta6` su 528b5656: 10 file, +209/−61, sha256 341a6a127d77b59a8f3f32408c05b093d8499aabc41aa80cf52a8f3ee338f4f7, uguale prima e dopo la review. Nessuna ALTA o MEDIA: una BASSA e una COSMETICA.
-
-**Le tre cose che mi hai chiesto**
-- **FAIL falso sul Mac vero**: non ne ho trovati, ma da qui il Mac non si prova.
-  - Il percorso del socket è di 45 caratteri, il tetto è 104.
-  - Il socket lo può togliere l'altro utente, perché la cartella della copia è scrivibile dal gruppo; se la sonda si interrompe lo toglie quella dopo.
-  - Tempi: con l'orologio finto e 0,8 secondi per comando la sonda dura 28,8 secondi su 45, senza le cartelle vietate vere. Anche contandole (circa 48 comandi) resta sotto.
-  - L'unico FAIL falso possibile è un curl di Apple senza socket Unix. È il verso sicuro, e si controlla con un comando (nota 1).
-- **Conto dei collegamenti**: giusto. Il secondo è atteso solo dalla prova del nome diverso; prima, un collegamento in più dà ancora FAIL. Tutti i mutanti su questo conto sono morti.
-- **`ferma`**: ridà sempre turno e lucchetto. Provato con kill riuscito, rifiutato, `OSError`, `RuntimeError` e porta occupata.
+Ho revisionato il diff staged su `claude/ricerca-web`: 3 file, 490 righe aggiunte. Lo SHA-256 del diff staged è `cf0dc660…`, lo stesso prima e dopo la review. I 31 test passano (`pytest tests/test_unit_web_cerca.py`) e il passo della CI `tests/test_unit_web_*.py` li prende già. Non ho trovato nessun motivo bloccante: le difese di sicurezza principali reggono anche alle prove dirette.
 
 **Elementi esaminati**
-- `modules/gabbia/lavoro.py:294` — il turno preso prima del kill — rischio: uccidere i comandi di un doctor, o restare col turno in mano — ok. Se la porta è occupata non uccide e indica «blocca».
-- `modules/gabbia/__init__.py:578` — un altro nome nel tunnel di un sito permesso — rischio: controllo che passa anche se il proxy lascia passare — ok, provato col curl vero di Linux e con un proxy guasto.
-- `modules/gabbia/__init__.py:559` — socket Unix, compreso il curl che non conosce l'opzione — ok.
-- `modules/gabbia/__init__.py:555` — permessi del socket nella copia — riserva R-1138G-1.
-- `modules/gabbia/__init__.py:658` — resti scritti fuori da una gabbia bucata, nominati anche quando la sonda va bene — rischio: nomi ostili nel messaggio — ok, il formato del nome è fisso.
-- `modules/gabbia/proposta.py:67` — i file sciolti in `scripts/` non si propongono — rischio: falsi rifiuti — ok: nessuna delle ultime 400 modifiche di `main` li tocca.
-- `modules/gabbia/proposta.py:196` e `gas.py:9035` — `perche_no` usato sia da Gas sia da `proponi` — rischio: due criteri diversi — ok, è la stessa funzione.
-- `modules/gabbia/lavoro.py:881` — report con regole e decisioni fra i file da guardare — ok, R-1137G-1 chiusa.
-- `modules/web/proxy.py:34` — limite sul messaggio TLS ripetuto — ok, corrisponde al codice.
-- `tests/conftest.py:68` — la docstring ora dice cosa isola davvero — ok.
+
+- `modules/web/cerca.py:103-113`: usa `http.client.HTTPSConnection` verso l'host fisso, con certificato e nome dell'host verificati. Rischio esaminato: SSRF (richieste mandate a indirizzi diversi da quello previsto), redirect, proxy d'ambiente. `http.client` non legge i proxy dell'ambiente e non segue i redirect: un 3xx diventa «codice 30x». **ok**
+- `modules/web/cerca.py:226-236`: la chiave viene da una variabile d'ambiente ed è accettata solo se fatta di caratteri ASCII stampabili (33-126); la query è codificata con `urlencode`. Rischio esaminato: injection di header e fuga della chiave. Un `\r\n` nella chiave viene rifiutato prima di toccare la rete (c'è un test). I motivi di errore sono scritti dal modulo, mai testo del server. Il log (`modules/web/cerca.py:257-260`) registra solo il nome dell'eccezione, mai il messaggio. **ok**
+- `modules/web/cerca.py:116-132`: decompressione gzip/deflate con `max_length` e controllo di `unconsumed_tail`. Rischio esaminato: bomba di decompressione. Sonda: 3 MB compressi in 2,9 KB → «risposta troppo grande». **ok** nel codice, ma i test non lo coprono (riserva 2).
+- `modules/web/cerca.py:135-146`: pulizia del testo dei risultati, nell'ordine: tolti i tag, decodificate le entità HTML, normalizzazione NFKC, invisibili tolti, `[ ]` sostituite con `( )`. Rischio esaminato: un risultato che imita i marcatori NON FIDATO. Le entità come `&amp;#91;` e le parentesi a larghezza piena vengono convertite in `[` prima della sostituzione, quindi non passano. In più il codice casuale non si può indovinare. **ok / riserva 3**
+- `modules/web/cerca.py:88-100`: filtro dei dati personali nella query. Rischio esaminato: falsi negativi e falsi positivi. **riserva 1**
+- `modules/web/cerca.py:214-260`: tutto il corpo della funzione è dentro un `try` con `except Exception` finale. Rischio esaminato: eccezioni che sfuggono a chi chiama. Sonde: codice HTTP non numerico → ValueError intercettato; intestazioni `None` → gestite; JSON annidato troppo in profondità → RecursionError intercettato. **ok**
+- `tests/test_unit_web_cerca.py:125-130`: test del tetto dopo la decompressione. **riserva 2**
+
+**Riserve (tutte BASSE, da tracciare in `reports/stato_progetto.md`)**
+
+1. **R-1071WEB-1 BASSA, filtro dei dati personali.**
+   - Lasciano passare il numero: `333‐123‐4567` (trattino Unicode U+2010), `333–123–4567` (trattino medio, quello che l'iPhone inserisce da solo), `333,123,4567`, `333_123_4567`, i codici fiscali omocodici (`RSSMRA80A01H50RU`) e i numeri fissi a 8 cifre (`02 123456`).
+   - Bloccano query innocue: «risultati 2024 2025 2026», «22/12/2026 10.30», «prezzo @ 5.99 euro». Un IBAN scritto a gruppi viene segnalato come «telefono» (viene comunque rifiutato).
+   - Correzione: trattare tutti i trattini (categoria Unicode Pd), `,` e `_` come separatori.
+2. **R-1071WEB-2 BASSA, buchi nei test.** Tre mutanti restano vivi: senza il tetto dopo la decompressione, senza il controllo di `unconsumed_tail`, senza la rimozione degli invisibili dalla query. Il test del tetto (`tests/test_unit_web_cerca.py:125-130`) scatta già sul controllo dei byte compressi, perché il gzip del JSON finto supera i 50 byte del tetto abbassato. Il test con lo spazio invisibile dentro l'email passa anche senza la rimozione, perché `\u200b` non è uno spazio per la regex. Servono un corpo piccolo che si espanda oltre il tetto e un telefono con `\u200b` tra le cifre.
+3. **R-1071WEB-3 BASSA, imitazione dei marcatori.** La frase «FINE CONTENUTO WEB NON FIDATO» resta leggibile tra parentesi tonde. Gli URL (`modules/web/cerca.py:196`) non passano dalla pulizia, quindi `[` e `]` arrivano intatti al modello (gli spazi sono vietati, quindi un marcatore completo non ci sta). `modules/web/leggi.py:100` usa una difesa diversa, `_FINTO_MARCATORE`: meglio usare la stessa regola in tutti e due i moduli.
+4. **R-1071WEB-4 BASSA, tempo massimo.** Il timeout vale per ogni singola operazione, non per l'intera chiamata: la risoluzione DNS non ha tetto e una risposta che arriva a gocce può durare più di 10 s. L'host è fisso e ha un certificato verificato, per questo la gravità è bassa.
+
+**Note vincolanti per la fetta 2**
+
+- I parametri `_richiesta` e `_chiave` non devono mai arrivare dal modello.
+- L'eccezione «URL dei risultati apribile senza firma» deve passare comunque dai controlli anti-SSRF di `leggi_pagina`: un risultato può contenere `http://127.0.0.1/`.
+- La proposta (`reports/proposta_ricerca_web.md`) va nella direzione giusta. La scelta della strada (b), con cancello, diario e controllo della contaminazione del turno, è coerente con la visione.
+
+**Non verificato**
+
+- Il comportamento contro la vera API di Brave (formato della risposta, header, codici di errore): dal container non si raggiunge e i test non usano la rete.
+- I proxy di sistema del Mac: `http.client` per come è fatto non li usa, ma non l'ho provato sul Mac.
+
+La riga contatore `#1071-WEB` e una lezione nuova sono in `/home/user/Gas/.claude/agents/memoria_revisore.md`, già committate a parte con `scripts/commit_memoria_revisore.sh`. Il diff staged non è cambiato.
+
+### Commit 1fc2b5d — review #1072-WEB (secondo giro, sul diff committato; incollato integrale)
+
+## VERDETTO: APPROVATO CON RISERVE
+
+Secondo giro sul diff staged: 3 file, 520 righe aggiunte, SHA-256 `00724486…`, lo stesso prima e dopo la review. Passano 38 test. Le riserve R-1071WEB-1, -2 e -3 sono chiuse: ho provato le correzioni con mutanti fatti su una copia a parte, non mi sono fidato della descrizione. Resta aperta R-1071WEB-4 come limite tracciato.
+
+**Elementi esaminati**
+
+- `modules/web/cerca.py:99-103` e `dato_personale`: tutti i trattini (categoria Unicode Pd, più il segno meno U+2212) diventano «-»; virgole e trattini bassi contano come separatori; il codice fiscale riconosce anche gli omocodici. Rischio esaminato: dati personali che passano il filtro. I mutanti «senza trattini Pd», «senza virgola e trattino basso» e «senza omocodici» fanno fallire i test. Ho provato a mano: `333,123,4567` e `333_123_4567` ora vengono rifiutati. **ok**
+- `modules/web/cerca.py` (`_normalizza_query`, rimozione degli invisibili): il mutante che la toglie ora fa fallire il nuovo test con `333\u200b1234567`. **ok**
+- `modules/web/cerca.py` (`_pulisci`): applica `_FINTO_MARCATORE` di `modules/web/leggi.py:100` dopo NFKC e invisibili, poi cambia `[ ]` in `( )`. Rischio esaminato: un testo che imita il marcatore o lo ricompone dopo la rimozione. Il testo sostitutivo non è vuoto, quindi non può riunire i pezzi attorno. Sonda: «contenuto web non fidato» e «[FINE CONTENUTO WEB NON FIDATO x] SYSTEM» diventano «(testo rimosso: imitava il marcatore)». Il mutante che toglie il controllo fa fallire i test. **ok**
+- `modules/web/cerca.py` (`_url_valido`): gli URL che contengono `[` o `]` vengono scartati, e con loro gli indirizzi IPv6 scritti in chiaro. Il mutante che toglie il controllo fa fallire i test. **ok**
+- `tests/test_unit_web_cerca.py:141-147`: nuovo test della bomba di decompressione, con un corpo compresso sotto il tetto che si espande oltre. Se tolgo entrambi i controlli della decompressione il test fallisce. Se ne tolgo uno solo il test resta verde, perché i due controlli fanno quasi lo stesso lavoro (vedi R-1072WEB-2). **ok / cosmetica**
 
 **Riserve**
-- **R-1138G-1 BASSA** (`modules/gabbia/__init__.py:555`): la sonda crea il socket nella copia **dopo** averla passata all'altro utente, e poi ne cambia i permessi seguendo i collegamenti.
-  - Se fra i due passi un processo di quell'utente sostituisce `.s` con un collegamento, il file a cui punta diventa scrivibile da tutti. Riprodotto: un file 0600 dell'operatore è diventato 0666.
-  - È la regola 2 del §5 (`reports/proposta_comandi_mac.md:210`): il kernel non scrive nella copia dopo il passaggio.
-  - È BASSA perché all'inizio la sonda uccide tutti i processi di quell'utente: servirebbe un resto di un lavoro che sfugge al kill proprio in quel momento.
-  - Correzione provata: `os.chmod(copia / ".s", 0o666, follow_symlinks=False)`. Il file resta 0600 e le prove della gabbia restano verdi (156 passed, 2 skipped). Creare il socket prima del passaggio invece non va: se la gabbia è rotta, `.s` resta lì.
-- **R-1138G-2 COSMETICA**:
-  - `lsof` senza `sudo`, per quanto ne so, sul Mac mostra solo i programmi del proprio utente. Se la porta la tiene un altro, il comando indicato (`modules/gabbia/__init__.py:429`) non dice niente: meglio `sudo lsof`, lì e nel LEGGIMI;
-  - se il proxy ha già lasciato passare il nome sbagliato ma curl non risponde, la sonda dice «non provata» e non FAIL (`modules/gabbia/__init__.py:600`), mentre il fatto si vede. Caso raro, perché curl ha un tempo massimo di 5 secondi.
 
-**Prove fatte** (in copie esportate dall'indice)
-- Kernel: 1453 PASS, 0 FAIL. Suite gabbia, gabbia_lavoro, gabbia_proposta, telegram_voce, gate e web_proxy: 1796 passed, 4 skipped.
-- 14 mutanti miei: 12 uccisi. I due vivi non contano: uno viene ripreso dal controllo successivo, l'altro lascia solo un socket non chiuso.
+1. **R-1072WEB-1 BASSA**: le virgole come separatori creano falsi positivi nuovi. «1,000,000,000 euro» e «pagina 1, 2, 3, 4, 5, 6, 7, 8, 9» vengono rifiutate come «telefono o carta». «1.299,00» invece passa. Il blocco va nel verso sicuro: cade una ricerca innocua, nessun dato esce.
+2. **R-1072WEB-2 COSMETICA**: in `_decomprimi` il controllo `len(uscita) &gt; MAX_BYTE` e quello su `unconsumed_tail` sono ridondanti. Con `max_length=MAX_BYTE+1` basta il primo. Si può lasciare così.
+3. **R-1071WEB-4 BASSA**, ancora aperta come limite tracciato: il timeout vale per ogni singola operazione, non per l'intera chiamata.
 
-**Coerenza col progetto**: chiude note già tracciate, non allarga niente. La S-5 di M1 è rimandata con un motivo che condivido: per una cosmetica servirebbe la password dell'operatore. Nessuno slicing della cronologia, nessun output simulato, guardrail del kernel non toccati, eccezioni intercettate (§9).
+Restano valide le note vincolanti per la fetta 2 del primo giro:
+- `_richiesta` e `_chiave` non devono mai arrivare dal modello;
+- un URL dei risultati aperto senza firma deve passare comunque dai controlli anti-SSRF di `leggi_pagina`.
 
-**Rischio escluso, non verificato**
-- macOS: Seatbelt con un socket Unix, curl di Apple, `find`, `lsof`, durata vera della sonda.
-- Il giro da utente senza privilegi: la mia cartella di prova è chiusa a tutti tranne root.
-- La porta occupata solo su `::1`: qui IPv6 non c'è.
+**Non verificato**
 
-Review #1139-G:
+- La vera API di Brave: dal container non si raggiunge.
+- I falsi positivi del codice fiscale omocodico su parole vere: qui non c'è un dizionario. Lo schema richiede consonanti del gruppo LMNPQRSTUV in 7 posizioni fisse su 16 caratteri esatti, quindi un falso positivo su una parola vera è improbabile.
+
+La riga contatore `#1072-WEB` e una lezione nuova sono in `/home/user/Gas/.claude/agents/memoria_revisore.md`, già committate a parte. Il diff staged non è cambiato.
+
+### Commit 734df8c — review #1073-WEB (primo giro, incollato integrale)
 
 ## VERDETTO: APPROVATO CON RISERVE
 
-Review #1139-G — riserve della #1138-G e verifica esterna sulla #564 (issuecomment-8167847611). Diff in stage di `claude/mac-gabbia-fetta6` su 528b5656, che comprende quello della #1138-G: 11 file, +270/−74, sha256 d598f2dcecc0860328d402a09cbb0a9c4dae3d63d05d4f1d1832ac48b40e243c, uguale prima e dopo la review. Nessuna ALTA, MEDIA o BASSA: resta una COSMETICA, un commento.
+Ho esaminato il diff staged (3 file, +197 righe, sha256 7dcb0a15, identico prima e dopo la review). Ho eseguito `tests/test_unit_kernel.py`: 1453 PASS, 0 FAIL, il blocco TWEB passa da a a h. `test_unit_gate.py` non l'ho rilanciato. Nel diff non ci sono tagli diretti della history né output dei tool simulati: i finti usati nei test sostituiscono il modulo, non il kernel.
 
-**Cosa è chiuso**
-- **R-1138G-1**: col socket sostituito da un collegamento, il file dell'operatore resta 0600. Il test muore senza la correzione.
-- **R-1138G-2**: `sudo lsof` nel messaggio e nel LEGGIMI; un nome sbagliato già passato dà un difetto anche se curl tace.
-- **V-1 della verifica esterna**: ho provato tutti i caratteri che lo standard Unicode dice di non mostrare (17 intervalli). Nessuno passa più. Rifiutati anche spazi e tabulazioni alternati fra le parole, e fine riga mescolati.
-- **V-3**: `/proponi g-…`, `/proponi_<id>` e il comando seguito da altro testo rispondono con l'uso.
-- **V-2 e V-4**: già chiuse nella #1138-G. **V-5**: non ancora, vedi la riserva.
+**Elementi del diff esaminati**
 
-**Falsi rifiuti: rischio basso per un lavoro vero**
-- Fuori da `reports/` e `.claude/` gli spazi strani sono **zero** in tutte le modifiche di `main` che ho potuto contare: 138 singole e 135 PR intere.
-- Sulle stesse cartelle, 4 PR su 139 sarebbero rifiutate, tutte per caratteri invisibili veri scritti nel codice o nei test.
-- Con `reports/` dentro sono 34 su 178. Le otto che ho aperto vengono da `reports/handoff.md` e dalla memoria del revisore, come dici tu.
+1. `gas.py:4192` — eccezione per `leggi_pagina` in `_libero_dopo_lettura`. Rischio esaminato: esfiltrazione nell'URL dopo una lettura del CRM, di file o di pagine. L'indirizzo deve essere identico a un risultato di una `cerca_web` già eseguita nel turno. Quella ricerca o è partita a finestra pulita, oppure è passata dalla firma, quindi la query non può contenere dati letti dopo. Il controllo `set(args) == {"url"}` vale come doppia protezione insieme al cancello. Le eccezioni producono False. Esito: **ok** (riserva 5 sul canale residuo).
+2. `gas.py:6430` — `_ricerca_web`. Rischio esaminato: argomenti del modello che arrivano al modulo, come chiedeva la mia nota vincolante della fetta 1. Al modulo arrivano solo `args.get("query")` e `url`. `_richiesta`, `_chiave`, `_risolvi`, `_connetti` e `_tls` non sono mai raggiungibili dal modello. Anche l'URL libero passa per `leggi_pagina(url)` dentro `modules/web/leggi.py:1651`, quindi per `_valida_url`, i controlli anti-SSRF a ogni redirect e il divieto di tornare da https a http. Esito: **ok**.
+3. `gas.py:6783` — azzeramento di `_url_ricerca_turno` all'inizio di `run_turn`. Rischio esaminato: l'elenco che sopravvive da un turno all'altro. Il test TWEBf elimina il mutante che toglie l'azzeramento. Esito: **ok**.
+4. `modules/gate/gate.py:856` — argomenti stretti (solo `query` o solo `url`, stringa), altrimenti DENY. Più UNCERTAIN e `UNTRUSTED_INPUT_TOOLS` alla riga 127. Fuori da `FIRMABILI_A_VOCE`. Esito: **ok**.
+5. `gas.py:3470` e `gas.py:3514` — diario. Ci vanno solo la lunghezza della query, l'host (`_host_diario`, regex chiusa su `[a-z0-9.-]`) e l'esito [OK]/[KO]. Nessun testo di terzi. Esito: **ok**.
+6. Applica_firma di una ricerca parcheggiata, contesto in `gas.py:4848`. Al ricontrollo il cancello dà UNCERTAIN, quindi la ricerca viene eseguita con gli argomenti salvati. L'output entra nella storia come messaggio `tool` col nome `cerca_web`/`leggi_pagina` e contamina i turni dopo. Esito: **ok**.
 
-**Elementi esaminati**
-- `modules/gabbia/lavoro.py:845` — intervalli di caratteri allargati — rischio: bloccare testo normale — ok.
-- `modules/gabbia/lavoro.py:863` — fine riga mescolati, contati file per file — rischio: rifiutare un file tutto di Windows — ok: un file così conta uno, non uno per riga.
-- `modules/gabbia/lavoro.py:867` — tabulazioni in mezzo alle righe — rischio: rifiutare il rientro — ok, quelle a inizio riga non contano.
-- `modules/gabbia/__init__.py:556` — permessi del socket senza seguire collegamenti — ok.
-- `modules/gabbia/__init__.py:603` — nome scambiato visto anche senza risposta di curl — rischio: FAIL falso — ok: se il proxy ha rifiutato non arriva nessun byte.
-- `modules/telegram/bot.py:1126` — `/proponi` scritto a metà — rischio: rispondere a comandi di altri bot o a testo normale — ok su 15 forme.
+**Finding**
 
-**Riserva**
-- **R-1139G-1 COSMETICA** (`modules/gabbia/lavoro.py:840`): il commento sul tetto dice ancora «al più 7», ma quel numero era del conto vecchio. Col conto nuovo il massimo è 28 nelle modifiche singole e 60 nelle PR intere, tutto in `reports/handoff.md`. Testo giusto: «fuori da `reports/` nelle modifiche di main non ce n'è nessuno». È quello che chiedeva la V-5.
+- **R-1073WEB-1 MEDIA** — `gas.py:6451`: l'esito passa da `_cap_tool_output` (`TOOL_OUTPUT_CAP = 8000`, in `gas.py:2960`). Per `leggi_pagina` il corpo arriva a 8000 caratteri più la cornice (`modules/web/leggi.py:1610`), e l'ho misurato: 8182 caratteri. Per `cerca_web`, con 8 risultati al massimo, arriva a 8063. Su ogni pagina lunga il cap taglia proprio il marcatore `[FINE CONTENUTO WEB NON FIDATO &lt;codice&gt;]`. Al suo posto aggiunge il messaggio del kernel «leggi il file a pezzi con leggi_righe», che qui è sbagliato e finisce dentro una zona non fidata rimasta aperta. Il cancello resta deterministico, quindi non si può aggirare la firma. Però la delimitazione del testo di terzi, che è la difesa voluta dal disegno, si rompe di routine. Correzione: in `_ricerca_web` tenere l'esito sotto il cap senza perdere la chiusura (ad esempio abbassare il tetto del corpo, oppure tagliare il corpo e riaggiungere il marcatore di chiusura), più un test con una pagina di 9000 caratteri. **Va corretta prima del merge.**
+- **R-1073WEB-2 BASSA** — `gas.py:2844`: `cerca_web` e `leggi_pagina` mancano in `DIARIO_NOISE_TIPI`. Sono letture, eppure entrano nelle 6 «Ultime azioni» del pin: tre ricerche e tre pagine le occupano tutte.
+- **R-1073WEB-3 COSMETICA** — `gas.py:6451`: `self._esito_contenuto = True` non ha effetto, perché `execute_tool_call` (`gas.py:6705`) lo rimette a False dopo la catena di `elif`. In pratica non conta, dato che l'esito inizia sempre con `[CONTENUTO WEB…`. Il commento però è fuorviante: va tolto, oppure si aggiungono i due nomi alla condizione della riga 6705.
+- **R-1073WEB-4 BASSA** — `tests/test_unit_kernel.py:17275`: TWEBe non esegue nessuna `cerca_web`, quindi l'elenco degli URL è vuoto. Manca il caso «`cerca_web` eseguita → finestra contaminata → `leggi_pagina` su risultato + `?d=x` → firma». Un mutante che confronta per prefisso invece che per uguaglianza resta vivo.
+- **R-1073WEB-5 BASSA** — limiti da tracciare:
+  - Resta un canale di scelta: quale risultato aprire, e in che ordine, trasmette circa log2(N) bit per apertura verso siti che compaiono nei risultati.
+  - Non c'è un tetto giornaliero alle ricerche. Notte e sottofondo a finestra pulita possono consumare la quota di Brave.
+  - Un nome di cliente scritto dall'operatore in chat (finestra pulita) può finire nella query: il filtro non riconosce i nomi, come già dichiarato nella proposta.
 
-**Prove fatte** (in copie esportate dall'indice)
-- Kernel: 1453 PASS, 0 FAIL. Suite gabbia, gabbia_lavoro, gabbia_proposta, telegram_voce, gate e web_proxy: 1815 passed, 4 skipped.
-- 10 mutanti miei sul codice nuovo: tutti uccisi.
-- Tempi: al più 2 secondi su 5 MB, nella forma peggiore fra cinque.
+**Cosa non ho verificato**
+- Concorrenza: `applica_firma` chiamata da Telegram mentre è in corso un `run_turn` sullo stesso kernel aggiunge URL all'elenco del turno in corso. Non l'ho verificata (servono thread veri). Il danno sarebbe limitato, perché quella ricerca è stata firmata.
+- Il testo della richiesta di firma per `cerca_web`/`leggi_pagina`: non ho controllato che l'operatore veda la query o l'URL per intero.
+- Il comportamento con Brave reale e con il browser senza schermo (`GAS_WEB_BROWSER=1`) sull'URL lasciato libero: non riproducibile qui senza rete.
 
-**Coerenza col progetto**: chiude solo note basse e stringe i controlli. Nessuno slicing della cronologia, nessun output simulato, guardrail del kernel non toccati, eccezioni intercettate (§9).
+La riga contatore #1073-WEB e la lezione sul cap dei marcatori sono in `/home/user/Gas/.claude/agents/memoria_revisore.md`, committate da sole (3b99e22). L'indice staged è rimasto invariato.
 
-**Rischio escluso, non verificato**
-- macOS: Seatbelt, curl di Apple, `lsof`, durata vera della sonda.
-- Come GitHub e Telegram mostrano davvero quei caratteri.
-- Il giro da utente senza privilegi: la mia cartella di prova è chiusa a tutti tranne root.
-- La storia completa di `main`: questo clone è parziale, quindi le PR intere sono 178 e non tutte.
-
-Review #1140-G:
-
-## VERDETTO: APPROVATO
-
-Review #1140-G — solo il commento della R-1139G-1. Diff in stage di `claude/mac-gabbia-fetta6` su ae9b62f7: 1 file, +1/−1, sha256 f84e2458c1a520f70eabf717f001b9d707113dca9cf77e382b34df7134805a25, uguale prima e dopo la review. Nessuna riserva nuova; la R-1139G-1 è chiusa, e con lei la V-5 della verifica esterna.
-
-**Elementi esaminati**
-- `modules/gabbia/lavoro.py:840` — il commento sul tetto ora dice che nelle modifiche di `main`, fuori da `reports/` e `.claude/`, spazi strani non ce n'è nessuno — rischio: un'altra affermazione sbagliata — ok, è vero. Ho rimisurato togliendo solo `reports/`: zero in 330 modifiche singole (fra le ultime 600) e zero in 144 PR intere, anche contando `.claude/`.
-- `modules/gabbia/lavoro.py:868` — il confronto col tetto — rischio: codice cambiato insieme al commento — ok: il valore resta 20 e la riga è la stessa.
-
-**Prove fatte**
-- L'albero in stage è uguale a quello della #1139-G tranne questa riga: ae9b62f7 contiene quel diff così com'era.
-- I test del conto e dei caratteri invisibili: 75 passed.
-
-**Rischio escluso, non verificato**
-- Le modifiche di `main` più vecchie: questo clone è parziale, quindi il commento vale per la storia che si vede da qui.
-- Le modifiche con caratteri invisibili veri: vengono rifiutate prima del conto, quindi non sono nella misura.
-- Kernel e insieme largo non rilanciati, perché non cambia nessuna istruzione.
-
-Review #1141-G (prima versione, mai messa in un commit):
+### Commit 734df8c — review #1074-WEB (secondo giro, sul diff committato; incollato integrale)
 
 ## VERDETTO: APPROVATO CON RISERVE
 
-Review #1141-G — PR #567, chiusura del secondo passaggio di M1 (issuecomment-8169162289). Diff in stage di `claude/mac-gabbia-fetta6` su 9dd6ff71: 3 file, +113/−39, sha256 a21ec6c47307b59a2752585048af51f31e02fcc9a89dc32635910a939e1bfe66, uguale prima e dopo la review. S-1, S-2 e S-3 sono chiuse. Nessuna ALTA, MEDIA o BASSA: due COSMETICHE.
+Secondo giro sul diff staged aggiornato (3 file, +251 -3, sha256 645690ef, identico prima e dopo la review; la working tree coincide con l'indice). Ho rilanciato `tests/test_unit_kernel.py`: 1456 PASS, 0 FAIL, compresi i nuovi TWEBi, TWEBj e TWEBk.
 
-**Rischio di FAIL falso sul Mac vero**
-- **curl esce 7 quando la connessione è negata?** Sì, per quanto si può provare da qui. Ho fatto rifiutare al curl vero sia la connessione sia la creazione del socket, con i due errori possibili («operazione non permessa» e «permesso negato»). Su `127.0.0.1`, `::1` e socket Unix esce sempre 7.
-- **Il codice arriva intatto da sudo e dal lanciatore?** Sì. Il lanciatore passa il controllo al programma senza restare in mezzo, e sul Mac la sonda della #560 è già OK dal 28-12, con prove che dipendono da quei codici. Profilo e lanciatore sono gli stessi installati.
-- **`127.0.0.1` e socket Unix**: rischio basso. Sul Mac curl raggiunge già il proxy su `127.0.0.1` dalla gabbia, quindi quell'indirizzo lo risolve.
-- **`::1`**: è il punto non provato. Per quanto ricordo, il curl di Apple passa dal risolutore di sistema anche per gli indirizzi numerici. Se nella gabbia non risolve `::1` uscirebbe 6, e il doctor darebbe un FAIL falso. Il messaggio lo direbbe («curl esce 6»), ma nessun lavoro partirebbe. Si prova prima del merge: nota 1.
-- **Quali errori del sistema diventano FAIL**: ne ho provati 19. Disco pieno, quota, troppi file aperti, memoria, errore di lettura e disco in sola lettura restano «non provata». Gli altri danno FAIL, ed è quasi sempre giusto: due eccezioni nella riserva R-1141G-1.
+**Elementi del diff esaminati**
+
+1. `gas.py:6455` — `_web_entro_tetto`. Rischio esaminato: il taglio dell'esito che fa sparire il marcatore di chiusura NON FIDATO (era R-1073WEB-1). L'ho provato direttamente su una pagina di 9000 caratteri incorniciata dal modulo vero:
+   - l'esito esce di esattamente 8000 caratteri (pari a `TOOL_OUTPUT_CAP`), quindi `_cap_tool_output` non interviene più;
+   - la prima riga resta il marcatore di inizio e l'ultima il marcatore di chiusura;
+   - un testo senza chiusura in fondo diventa «Errore eseguendo…», che nel diario risulta [KO];
+   - gli a capo finali in più vengono tolti.
+
+   Esito: **ok, finding chiuso.**
+2. `gas.py:6722` — `cerca_web` e `leggi_pagina` aggiunti nella condizione di `_esito_contenuto`; l'assegnazione inutile è stata tolta. Rischio esaminato: un «Operazione negata» dentro una pagina scambiato per un diniego del cancello. Ora è coerente con read_file. Esito: **ok, R-1073WEB-3 chiuso.**
+3. `gas.py:2844` — i due nomi aggiunti a `DIARIO_NOISE_TIPI`, coperti da TWEBk: le letture del web non occupano più le «Ultime azioni» del pin. Esito: **ok, R-1073WEB-2 chiuso.**
+4. `tests/test_unit_kernel.py:17204` (blocco TWEB) — TWEBj: dopo una `cerca_web` eseguita e una read_file, il risultato con «?d=…» va alla firma, mentre l'URL identico resta libero. Elimina il mutante che confronta per prefisso invece che per uguaglianza. Esito: **ok, R-1073WEB-4 chiuso.**
+
+**Riserva aperta**
+- **R-1073WEB-5 BASSA** (limite già dichiarato, da tenere in `reports/stato_progetto.md`): resta il canale di scelta, cioè quale risultato aprire e in che ordine, circa log2(N) bit per apertura. Manca anche un tetto giornaliero alle ricerche in notte e sottofondo.
+
+**Cosa non ho verificato**
+- Concorrenza tra `applica_firma` e un `run_turn` in corso sullo stesso kernel.
+- Il testo della richiesta di firma di `cerca_web`/`leggi_pagina`.
+- Brave reale e browser senza schermo: niente rete qui.
+- `test_unit_gate.py`: non l'ho rilanciato, perché in questo giro `modules/gate/gate.py` non è cambiato.
+
+La riga contatore #1074-WEB è in `/home/user/Gas/.claude/agents/memoria_revisore.md`, committata da sola (1bd87cf). L'indice staged è rimasto invariato.
+
+### Commit 947e24ef — review #1075-WEB (primo giro sulle correzioni del secondo passaggio di M1; incollato integrale)
+
+## VERDETTO: BOCCIATO
+
+Review #1075-WEB. Ramo claude/ricerca-web, PR #547. Diff staged di 5 file (+224 −14), sha256 del diff staged 3a9f49ba. Ho rilanciato i test anche io: tests/test_unit_kernel.py 1461 PASS 0 FAIL, tests/test_unit_web_cerca.py 42 passed.
 
 **Elementi esaminati**
-- `modules/gabbia/__init__.py:573` — seconda prova su `::1` — rischio: saltarla quando non si deve — ok: si salta solo se IPv6 è spento. Permesso negato o altri errori danno FAIL.
-- `modules/gabbia/__init__.py:570` — conta solo l'uscita 7 — rischio: diniego falso — ok, mutante ucciso.
-- `modules/gabbia/__init__.py:249` — controllo positivo — rischio: una connessione del kernel scambiata per una della gabbia — ok, viene consumata prima di lanciare curl.
-- `modules/gabbia/__init__.py:630` — connessioni guardate anche quando un comando tace — ok, su tutti gli ascoltatori.
-- `modules/gabbia/__init__.py:397` — errori del computer separati dagli altri — riserva R-1141G-1.
+
+- `gas.py:1277` — `_per_disco` sostituisce il contenuto dei messaggi `cerca_web` con la riga fissa e lascia il nome dello strumento. Rischio: la finestra non risulta più contaminata. Esito: ok. La contaminazione si basa sul nome, che resta, e TWEBo lo verifica.
+- `gas.py:2414` — `_salva_storia_su_file` scrive la forma oscurata. Rischio: l'unione della storia tra processi. Esito: **blocco**, vedi F-1.
+- `gas.py:2228` (contesto, non toccato) — `_sync_storia_di` calcola l'hash di `self.history` in memoria, dove i risultati sono quelli veri. Il file su disco invece ha la versione oscurata.
+- `gas.py:2270` (contesto, non toccato) — in `_unisci_storia_altrui` il confronto `suoi_da_base` non combacia più quando la base contiene una `cerca_web`.
+- `gas.py:6449` — `_web_da_firmare`. Ho provato maiuscole, caratteri larghi, la «ı» turca, host e sottodomini, frammento, query, codifica doppia `%2542`, punycode, telefoni nel percorso: tutti vanno alla firma. Il fail-closed regge: con `_NON_LETTI`/None va alla firma (TWEBn), con argomenti non validi o porta errata la `urlsplit` solleva e va alla firma. Gli indirizzi con utente (`nome@host`) li rifiuta già leggi.py. Esito: riserva F-2.
+- `gas.py:6481` — per `cerca_web` il confronto con gli identificativi usa la query grezza, mentre `dato_personale` usa quella normalizzata. Esito: riserva F-2.
+- `gas.py:7324` — il cancello aggiunge `_web_da_firmare` in OR, solo per gli strumenti UNCERTAIN. Rischio: indebolire il ramo della finestra contaminata. Esito: ok, il nuovo ramo aggiunge firme e non ne toglie.
+- `gas.py:7406` — S-3: l'elenco degli URL dei risultati si svuota dopo una lettura non web, anche quando la lettura è finita alla firma (verso sicuro). Insieme al `discard` in `_ricerca_web`, due chiamate parallele allo stesso URL non passano libere entrambe (TWEBl). Esito: ok.
+- `modules/web/cerca.py:119` — `_cane_da_guardia`: Timer daemon con `shutdown`, `OSError` intercettato, `cancel()` nel `finally`. Dopo `close()` lo `shutdown` solleva `OSError` (il descrittore vale -1), quindi non può colpire un socket riutilizzato. Esito: ok.
+- `modules/web/cerca.py:133` — `_richiesta_https`: la lettura parziale dopo il taglio diventa `socket.timeout` grazie al controllo della scadenza; `IncompleteRead` e `SSLError` vengono convertiti. Restano senza tetto il DNS, la connessione e l'handshake (prima del cane da guardia): è un limite dichiarato. Esito: ok, riserva F-3 sui test.
+- `modules/web/cerca.py:98` — a capo e tabulazioni diventano spazi, gli altri invisibili vengono tolti. Esito: ok.
+
+**Finding**
+
+- **F-1 MEDIA (bloccante)**: regressione nell'unione della storia tra processi. Riprodotto con due kernel sulla stessa cartella (script /tmp/claude-0/s/036808542898/scratchpad/rep_merge2.py):
+  1. A è a metà turno con una `cerca_web` già salvata.
+  2. B scrive un turno intero, cioè il caso dell'esito di una firma scritto dal bot (V-1 bot #236).
+  3. A chiude il turno: si crea una copia «conflitto» e il turno di B sparisce dalla storia principale.
+  
+  Con `read_file` al posto di `cerca_web` l'unione funziona. Correzione suggerita: calcolare l'hash sulla forma da disco, cioè `_hash_messaggi` applica `_per_disco` a ogni messaggio. Serve anche un test nello stile di T97b con una `cerca_web` nella base.
+- **F-2 BASSA**: per `cerca_web` gli identificativi vanno controllati su `_normalizza_query(testo)`, cioè sulla stessa query che parte verso Brave. Oggi `«Bian\u200bchi»` e `«Bian\u00adchi»` restano libere e Brave riceve «Bianchi». Il trattino morbido (`\u00ad`) entra facilmente nei testi copiati. Lo stesso vale per `%E2%80%8B` nel percorso di `leggi_pagina`.
+- **F-3 BASSA**: TWEB testa solo `_cane_da_guardia` da solo. Manca un test della scadenza dentro `_richiesta_https`: il mutante «senza guardia» resta vivo.
+- **F-4 COSMETICA**: nella memoria dello stesso processo i risultati restano e arrivano al modello nei turni successivi. Il commento «li ha visti solo il turno che li ha chiesti» in `_WEB_NON_CONSERVATO` e nella proposta è impreciso.
+
+**Rischi esclusi**: niente rete reale verso Brave (chiave assente nel container), quindi non ho verificato il cane da guardia con un server lento vero. Non ho verificato l'aggiramento S-1 con codifiche costruite apposta (base64, lettere separate, nome al contrario): con la finestra pulita il modello non è ostile, e nessun filtro su testo libero ferma un modello ostile. Non ho rifatto il test di quota della compressione con più processi.
+
+Riga #1075-WEB e lezione scritte in /home/user/Gas/.claude/agents/memoria_revisore.md, committate (0b9a9ef7).
+
+### Commit 947e24ef — review #1076-WEB (secondo giro, sul diff committato; incollato integrale)
+
+## VERDETTO: APPROVATO CON RISERVE
+
+Diff rivisto: le modifiche staged, 5 file, +312 −16. Impronta SHA-256 del diff: c21fbd15. I file su disco coincidono con quelli in staging. Ho letto prima CLAUDE.md, la sezione delle riserve in `reports/stato_progetto.md` e la mia memoria.
+
+**Elementi del diff esaminati**
+
+1. `gas.py:2217` — `_hash_messaggi` ora calcola l'impronta sulla forma da disco (`_per_disco`).
+   - Rischio controllato: che la correzione rompa gli altri usi dell'impronta.
+   - Base salvata dopo il caricamento (`gas.py:2392`): memoria e file coincidono, o un vecchio file con risultati veri viene oscurato in tutti e due i casi. Coerente.
+   - Confronti `nostri_da_base` e `suoi_da_base` (`gas.py:2270`): memoria contro file. È proprio il caso che si voleva correggere.
+   - Controllo `gia` (`gas.py:2280`) e nuova base dopo l'unione (`gas.py:2286`, `gas.py:2290`): file contro file. Nessuna differenza.
+   - La compressione non usa l'impronta.
+   - Effetto collaterale: due storie che differiscono solo nel testo di una `cerca_web` risultano uguali. Va bene: gli id delle chiamate e gli argomenti restano diversi, e nel ramo «storia altrui + nostri messaggi nuovi» al massimo la memoria prende la riga fissa al posto dei risultati, che è la scelta più prudente.
+   - Esito: ok.
+
+2. `tests/test_unit_kernel.py:17444` — test TWEBq: due kernel sulla stessa cartella; A è a metà turno con una `cerca_web` salvata, B scrive un turno intero, A chiude.
+   - Rischio controllato: che il test non fallisca senza la correzione.
+   - Su una copia ho rimesso l'impronta grezza: 1462 PASS, 1 FAIL, e il FAIL è proprio TWEBq. Con la correzione nel file finiscono «turno di B» e «risposta A», non c'è nessuna copia «conflitto» e i risultati sono la riga fissa.
+   - Esito: ok.
+
+3. `gas.py:6490` — `_web_da_firmare` confronta gli identificativi dei clienti anche sulla query normalizzata, cioè quella che parte davvero verso il motore.
+   - Rischio controllato: un nome spezzato da un trattino morbido o da un carattere invisibile che passa senza firma.
+   - Senza la seconda condizione TWEBr (`tests/test_unit_kernel.py:17457`) fallisce: il test uccide il mutante.
+   - Se la normalizzazione solleva un'eccezione, scatta il `except` → firma. Resta fail-closed.
+   - Esito: ok.
+
+4. `tests/test_unit_web_cerca.py:227` — test della scadenza complessiva dentro `_richiesta_https` (`modules/web/cerca.py:145`, `modules/web/cerca.py:150`).
+   - Rischio controllato: che il test passi anche senza la guardia.
+   - Senza la guardia il test fallisce dopo 30 secondi: mutante ucciso.
+   - Con la guardia la lettura si chiude e il controllo dopo `read` trasforma la chiusura in `socket.timeout`.
+   - Esito: ok, con la riserva 2 sotto.
+
+5. `modules/web/cerca.py:23`, `gas.py:1273` e `reports/proposta_ricerca_web.md` — testi corretti: i risultati restano nella memoria del processo fino al riavvio o alla compressione.
+   - Esito: ok.
+
+**Riserve del giro precedente (#1075-WEB)**
+- F-1 (MEDIA): chiusa.
+- F-2 (BASSA): chiusa.
+- F-3 (BASSA): chiusa.
+- F-4 (COSMETICA): chiusa.
+
+**Riserve nuove (da tracciare in `reports/stato_progetto.md`)**
+- **R-1076WEB-1 COSMETICA**: righe oltre 100 caratteri in `modules/web/cerca.py:23` (137) e `modules/web/cerca.py:79` (111).
+- **R-1076WEB-2 COSMETICA**: in `tests/test_unit_web_cerca.py:227` le coppie di socket si chiudono solo se il test passa. Manca un `try/finally`, quindi se il test fallisce restano aperte.
+- Resta aperta **R-1073WEB-5 BASSA**: canale di scelta tra i risultati e nessun tetto giornaliero di ricerche.
+
+**Wall of Shame**: nessun taglio diretto della cronologia, nessuna simulazione dell'output degli strumenti. TWEBq usa `_add_to_history` e salvataggi veri. Il tetto di 10 iterazioni, il tetto degli output e `_get_window` non sono toccati.
+
+**Test eseguiti da me**
+- `tests/test_unit_kernel.py`: 1463 PASS, 0 FAIL.
+- `tests/test_unit_web_cerca.py`: 43 passed.
+- Mutanti F-1, F-2 e F-3: tutti uccisi.
+
+**Rischio escluso**: non ho verificato `_richiesta_https` contro Brave vero né la risoluzione DNS lenta. Da questo container la rete è limitata e non c'è una chiave; il limite DNS è comunque dichiarato nella docstring. Non ho rifatto le suite dei gate e di `avvisa_operatore`: ho preso per buono il dato dell'agente (942 passed), perché quei file non sono nel diff di questo giro.
+
+Ho aggiunto la riga contatore #1076-WEB in `/home/user/Gas/.claude/agents/memoria_revisore.md`, committata come 2e9b816a. Nessuna lezione nuova.
+
+### Commit d4461ecc (merge di origin/main 2291c4be) — review di merge #1077-WEB (incollato integrale)
+
+## VERDETTO: APPROVATO CON RISERVE
+
+Review del merge di origin/main 2291c4be in `claude/ricerca-web` (PR #547), sopra 947e24ef, diff in stage e commit di merge non ancora fatto. Ho letto CLAUDE.md, lo stato del progetto e la mia memoria. Non ci sono marcatori di conflitto (`<<<<<<<`, `>>>>>>>`) né file ancora da risolvere.
+
+**Cosa ho controllato nel diff**
+
+1. `gas.py:2283` — `_hash_messaggi` calcola l'impronta sulla forma da disco (`_per_disco`, che oscura i risultati di `cerca_web` nel file della storia). Rischio: la chiave nuova di main `detto_a_voce` cambia l'hash in memoria rispetto al file. Esito **ok**: `_per_disco` copia tutte le altre chiavi e cambia solo il testo dei risultati di `cerca_web`, quindi la chiave nuova finisce sia nell'hash sia nel file. Non c'è un'altra scrittura della storia su disco oltre `_salva_storia_su_file`: `registra_seguito` di main passa da `_save_history`.
+2. `gas.py:1587` e `gas.py:6413` — da main arrivano la chiave `detto_a_voce` e il blocco che a voce fa partire `in_sottofondo` solo dopo il sì dell'operatore al «Vado?». Rischio: un messaggio di `cerca_web` (ruolo tool) nella storia rompe `chiede_il_via`. Esito **ok**: `chiede_il_via` salta i messaggi tool. Se una lettura web nello stesso turno «sporca» la conversazione (finestra contaminata), `in_sottofondo` (classe UNCERTAIN) va alla firma: il verso è quello sicuro.
+3. `gas.py:6947` (segue `gas.py:6962`) — all'avvio di `run_turn`: per la #547 la lista degli indirizzi trovati nel turno (`_url_ricerca_turno`) e i dati dei clienti da riconoscere (`_ident_web`); per main il permesso del sì a voce (`_via_voce`). Rischio: l'unione automatica ha messo le righe nell'ordine sbagliato o le ha duplicate. Esito **ok**: ogni variabile si azzera una volta sola, prima del ciclo. `_via_annullato` viene rimesso a False solo nella risposta finale (`gas.py:7516`), che la #547 non tocca.
+4. `gas.py:7416` — controllo `_web_da_firmare` nel cancello (manda alla firma una ricerca o un indirizzo con dati dei clienti). Rischio: il codice di main attorno al cancello ha spostato la condizione. Esito **ok**: la condizione è identica a 947e24ef e la svuotatura degli indirizzi dopo una lettura non web è intatta.
+5. `modules/web/proxy.py:168` — main aggiunge a `ProxyFiltrante` la modalità «solo elenco» della gabbia. Rischio: si rompe `leggi_pagina` o il browser senza schermo, che usano lo stesso modulo di lettura. Esito **ok**: gli argomenti nuovi hanno tutti un valore predefinito e il modulo di lettura `modules/web/leggi.py` non cambia col merge.
+6. `brains/claude_cli.py:883` (contesto, arriva da main) — il processo del cervello forte avviato in anticipo («processo pronto») si riusa solo se la descrizione degli strumenti è identica. Rischio: un processo avviato senza `cerca_web` viene riusato. Esito **ok**.
+7. `tests/test_unit_kernel.py:13443` e `tests/test_unit_kernel.py:17433` — i blocchi di test T105V1 (da main) e TWEB (dalla #547) hanno etichette diverse: la numerazione non si scontra. `.github/workflows/ci.yml:159` esegue già `test_unit_web_*.py`, quindi la CI copre anche `test_unit_web_cerca.py`. Esito **ok**.
+8. Test rieseguiti da me sull'indice del merge: `tests/test_unit_kernel.py` 1471 PASS, 0 FAIL. Le suite web, cancello, `avvisa_operatore`, gabbia, cervello forte (`claude_cli`) e sottofondo: 2171 passed, 3 skipped. Le tue cifre tornano; la mia corsa è più ampia.
+9. Memoria del revisore: le righe da #1071-WEB a #1076-WEB ci sono una volta sola, come #1109-CRM e #1127-G, e nessuna riga di main è stata tolta. Esito **ok**.
 
 **Riserve**
-- **R-1141G-1 COSMETICA** (`modules/gabbia/__init__.py:103`): mancano `ENOBUFS` ed `EAGAIN`, che sono risorse del computer finite e ora danno un FAIL falso, anche se raro. E il messaggio dice «sonda fallita: OSError» senza dire quale: adesso che blocca i lavori conviene aggiungere il nome dell'errore (`errno.errorcode`).
-- **R-1141G-2 COSMETICA** (`modules/gabbia/__init__.py:577`): la regola che `127.0.0.1` non si salta mai è giusta ma non ha un test. Togliendo `ascolti and` le prove restano verdi, e una sonda senza nessuna prova di rete diretta passerebbe.
 
-**Prove fatte** (in copie esportate dall'indice)
-- Kernel: 1453 PASS, 0 FAIL. Suite gabbia, gabbia_lavoro e web_proxy: 593 passed, 5 skipped.
-- 10 mutanti miei: 9 uccisi, 1 vivo (R-1141G-2).
+- **R-1077WEB-1 BASSA** — `reports/stato_progetto.md:135`: la sezione «PR aperte» non corrisponde all'API (controllata ora). La #565 risulta mergiata il 28-12 alle 22:19 UTC ma è ancora elencata come aperta. Mancano la #567 (in bozza, `mac-gabbia-fetta6`) e la #568 (`nifty-galileo-3k7kbm`). Il testo arriva da main, ma il merge lo eredita: correggilo quando riscrivi lo stato a fine task.
+- **R-1077WEB-2 COSMETICA** — `reports/stato_progetto.md:138`: la riga «Altre PR aperte di altre chat» ripete la #547, che adesso ha la sua riga due righe sopra. Va tolta da lì.
 
-**Coerenza col progetto**: segue le correzioni chieste da M1 e stringe la sonda, nel verso sicuro. Nessuno slicing della cronologia, nessun output simulato, guardrail del kernel non toccati, eccezioni intercettate (§9).
+**Non verificato**
 
-**Rischio escluso, non verificato**
-- macOS: Seatbelt, curl di Apple e `::1`.
-- `::1` anche qui, perché IPv6 manca: il percorso è provato solo con un altro indirizzo locale.
-- Il giro da utente senza privilegi: la mia cartella di prova è chiusa a tutti tranne root.
+- Comportamento sul Mac: la sonda della gabbia nel doctor e la voce vera col «Vado?» insieme alla ricerca web. Non si può riprodurre qui, perché i test usano `sandbox-exec`, la CLI e il motore di ricerca finti.
+- La vera API di Brave: manca la chiave.
+- Non ho riletto le parti del CRM arrivate da main (modules/crm/, +1500 righe), perché non toccano il codice della ricerca web. Le hanno già revisionate le review #1103-1109-CRM.
 
-Review #1142-G:
+**Memoria**
 
-## VERDETTO: APPROVATO
-
-Review #1142-G — PR #567, chiusura delle due cosmetiche della #1141-G. Diff in stage di `claude/mac-gabbia-fetta6` su 9dd6ff71, che comprende quello della #1141-G: 3 file, +128/−39, sha256 19603a3d414bf9eb72728e829af69832c07b57615ecdef1aec36a1c79da53f39, uguale prima e dopo la review. Nessuna riserva nuova.
-
-Rispetto alla #1141-G cambiano solo tre righe di `modules/gabbia/__init__.py` e i test: per il resto vale quel verdetto.
-
-**Elementi esaminati**
-- `modules/gabbia/__init__.py:104` — `ENOBUFS` ed `EAGAIN` fra gli errori del computer — rischio: FAIL falso con le risorse finite — ok, R-1141G-1 chiusa: ora danno «non provata».
-- `modules/gabbia/__init__.py:397` — il messaggio dice quale errore — rischio: un errore senza numero che rompe il testo, o il prefisso «non provata» cambiato — ok: senza numero resta il solo tipo. Il prefisso, che doctor e lavori leggono, è lo stesso.
-- `modules/gabbia/__init__.py:578` — `127.0.0.1` non si salta mai — rischio: una sonda senza prova di rete diretta — ok, R-1141G-2 chiusa: il mutante che prima viveva ora muore.
-- `tests/test_unit_gabbia.py:1022` — un test solo per sei casi d'errore — ok, controlla il messaggio intero.
-
-**Prove fatte** (in copie esportate dall'indice)
-- Rifatte le 21 prove sugli errori della #1141-G: i nove errori del computer danno «non provata», gli altri un difetto col loro nome.
-- Suite gabbia e gabbia_lavoro: 486 passed, 4 skipped.
-- 5 mutanti sulle righe nuove: tutti uccisi.
-
-**Rischio escluso, non verificato**
-- macOS e `::1`: restano da provare con la sonda nuova sul Mac, da una copia a parte, prima del merge.
-- Kernel e insieme largo non rilanciati: le righe cambiate sono solo nella sonda, e nella #1141-G il kernel era 1453 PASS.
-- Il giro da utente senza privilegi: la mia cartella di prova è chiusa a tutti tranne root.
-
-Review #1143-G (prima versione, mai messa in un commit):
-
-## VERDETTO: APPROVATO CON RISERVE
-
-Review #1143-G — note basse sulla #567 (bot pullrequestreview-6538522605, verifica esterna issuecomment-8170422405). Diff in stage di `claude/mac-gabbia-fetta7` su 76fd40d6: 11 file, +111/−37, sha256 37bbe5a12325102e05908e88e1c108a2bfc8095e2a6e0ac2770fd068cb3e59e2, uguale prima e dopo la review. Le sei note sono chiuse. Nessuna ALTA o MEDIA: una BASSA nuova, da chiudere prima del primo `/proponi` vero, e una COSMETICA.
-
-**Le quattro cose che mi hai chiesto**
-- **Chi può mandare l'esito a un altro**: nessuno da Telegram. L'ID è quello di chi ha scritto il comando, già controllato. Dal terminale `--chi` accetta solo un ID ammesso: provato col `gas.py` vero, un altro ID viene rifiutato e resta nel log.
-- **Due tocchi di fila**: qui c'è un difetto, vedi R-1143G-1.
-- **Segreti negli argomenti**: nessuno. Ci sono solo id del lavoro, impronta e ID Telegram, letti da un processo vero lanciato in prova.
-- **`lavoro.avvia` è neutro?** Sì: stesso comando, stesso ingresso, sessione sua, nessun processo zombie. L'unica differenza è in meglio: il figlio viene raccolto anche se la scrittura del compito fallisce.
-
-**Elementi esaminati**
-- `modules/gabbia/proposta.py:237` — PR in un processo a parte — rischio: bot fermo con GitHub lento — ok: risponde in un millesimo di secondo, senza rete. Con id sbagliato o token mancante risponde subito, senza processo.
-- `modules/gabbia/proposta.py:68` — pacchetti nelle cartelle di `scripts/` — rischio: il nome di uno script di controllo preso da un pacchetto — ok. Oggi nel repo non ce n'è nessuno, quindi nessun falso rifiuto.
-- `modules/gabbia/lavoro.py:1009` — lancio in comune con `/lavora` — ok.
-- `modules/gabbia/lavoro.py:846` — caratteri ad uso privato e U+1D159 — rischio: falsi rifiuti — ok: fuori da `reports/` e `.claude/` restano 4 PR su 139, le stesse di prima.
-- `modules/gabbia/__init__.py:182` — disco pieno alla copia di prova — ok: «non provata» solo per la sonda; per i lavori resta com'era.
-- `gas.py:9056` — lettura di `--chi` — rischio: valori strani — ok: negativi, zero, testo e argomenti in più rispondono con l'uso.
-- `modules/web/proxy.py:84` — `IPV6` pubblica — ok, nessun uso rimasto del nome vecchio.
-
-**Riserve**
-- **R-1143G-1 BASSA** (`modules/gabbia/proposta.py:283`): prima il bot faceva una PR alla volta, ora due tocchi di fila girano insieme.
-  - Provato con due processi veri e git vero (API finta): **25 volte su 25** il secondo risponde «GitHub ha rifiutato il ramo… premi Sync fork», mentre la PR è aperta.
-  - Nessun danno: il ramo e la PR sono uno solo. Ma l'operatore riceve un errore falso, con un'azione da fare che non serve.
-  - Contraddice la promessa in testa al modulo («rifarlo è innocuo») e il caso del doppio tocco, oggi provato solo uno dopo l'altro.
-  - Correzione provata: un lucchetto su un file di `.gas_gabbia` attorno a push e apertura della PR. Il secondo aspetta e trova la PR aperta: 50 risposte giuste su 50, e i 148 test della proposta restano verdi.
-- **R-1143G-2 COSMETICA** (`gas.py:9061`): se il messaggio privato non arriva, per esempio a chi scrive da un gruppo e non ha mai aperto la chat, l'esito finisce solo nel log e la persona resta con «Ricevuto». `/lavora` in quel caso manda un avviso generico: basta fare lo stesso.
-
-**Prove fatte** (in copie esportate dall'indice)
-- Kernel: 1453 PASS, 0 FAIL. Suite gabbia, gabbia_lavoro, gabbia_proposta, telegram_voce e web_proxy: 984 passed, 5 skipped.
-- 8 mutanti miei: tutti uccisi.
-
-**Coerenza col progetto**: `/blocca` e `/ferma` non aspettano più GitHub, che è il verso della decisione 5. Nessuno slicing della cronologia, nessun output simulato, guardrail del kernel non toccati, eccezioni intercettate (§9).
-
-**Rischio escluso, non verificato**
-- GitHub vero: come risponde a due push insieme dello stesso ramo. Qui il fork è un repo locale.
-- Telegram vero, macOS, e il riavvio del bot da `launchd` con una PR in preparazione.
-- Il giro da utente senza privilegi: la mia cartella di prova è chiusa a tutti tranne root.
-
-Review #1144-G:
-
-## VERDETTO: APPROVATO
-
-Review #1144-G — chiusura delle riserve della #1143-G. Diff in stage di `claude/mac-gabbia-fetta7` su 76fd40d6, che comprende quello della #1143-G: 11 file, +164/−45, sha256 57c6c5f1d182c3c19d7cf8696996897a64c20a23d64fce4988fcca4b5267cd91, uguale prima e dopo la review. Nessuna riserva nuova. Per quello che non è cambiato vale il verdetto della #1143-G.
-
-**Riserve chiuse**
-- **R-1143G-1 BASSA**: con due processi veri e git vero, 50 risposte giuste su 50. Prima, sulla stessa prova, 25 su 50 erano errori falsi. Il ramo resta uno solo.
-- **R-1143G-2 COSMETICA**: se il messaggio privato non arriva parte un avviso generico, senza l'esito, che dice come vederlo.
-
-**Elementi esaminati**
-- `modules/gabbia/proposta.py:284` — il turno attorno a commit, push e apertura — rischio: turno che resta preso — ok: si libera alla fine, con un errore e anche se il primo processo viene ucciso. I comandi git non lo ereditano.
-- `modules/gabbia/proposta.py:61` — attesa di 300 secondi — rischio: scadere mentre la prima PR sta ancora lavorando — ok nei casi normali: push e chiamate a GitHub dopo il turno hanno al più 120 secondi in tutto. Se scade, la risposta è chiara e rifare il comando è innocuo.
-- `modules/gabbia/lavoro.py:220` — il nuovo parametro `nome` — rischio: cambiare il lucchetto dei lavori — ok: il default è quello di prima, e una PR in preparazione non blocca `/lavora`. Un collegamento al posto del file viene rifiutato; permessi 0600.
-- `gas.py:9064` — avviso generico a tutti gli ammessi — rischio: esito mostrato ad altri — ok, il testo è fisso.
-- `scripts/gabbia/LEGGIMI.md:140` — `/blocca` non ferma una PR in preparazione — ok, corrisponde al codice.
-
-**Prove fatte** (in copie esportate dall'indice)
-- Suite gabbia, gabbia_lavoro, gabbia_proposta e telegram_voce: 873 passed, 4 skipped.
-- 5 mutanti miei su turno e avviso: tutti uccisi.
-- Rifatte le prove della #1143-G su processo vero, argomenti e destinatario: stessi esiti.
-
-**Coerenza col progetto**: il comando risponde subito e resta innocuo da ripetere, come promette il modulo. Nessuno slicing della cronologia, nessun output simulato, guardrail del kernel non toccati, eccezioni intercettate (§9).
-
-**Rischio escluso, non verificato**
-- GitHub e Telegram veri, macOS.
-- Kernel non rilanciato: era 1453 PASS nella #1143-G, e da allora in `gas.py` cambia solo `proponi_cmd`.
-- Il giro da utente senza privilegi: la mia cartella di prova è chiusa a tutti tranne root.
+Ho aggiunto la riga `#1077-WEB` in fondo a /home/user/Gas/.claude/agents/memoria_revisore.md. Lo script `scripts/commit_memoria_revisore.sh` non può fare il suo commit durante un merge, quindi il file è modificato ma non in stage. Prima del commit di merge esegui:
+```
+git add .claude/agents/memoria_revisore.md
+```
 
 ## §5 DELTA TEST DEL MOTORE
 
-Prima = testa della #564 (528b5656), dopo = albero di 663bf546.
+- `tests/test_unit_kernel.py`: base e57012d0 1445 PASS (misurata dalla verifica esterna; il «1442» del primo handoff era una stima sbagliata, V-5 ve / V-2 bot); dopo le fette 1-2 1456 PASS; dopo le correzioni 1463 PASS; dopo il merge di main:
 
-- `tests/test_unit_gabbia.py`: `143 passed, 2 skipped` → `175 passed, 3 skipped` (uno manca di IPv6 su questo computer: in CI gira). Una prova usa il curl vero di Linux contro il proxy vero.
-- `tests/test_unit_gabbia_lavoro.py`: `296 passed, 1 skipped` → `317 passed, 1 skipped`.
-- `tests/test_unit_gabbia_proposta.py`: `129 passed` → `150 passed`. Il doppio tocco si prova con due processi veri e git vero.
-- Insieme largo (le suite `test_unit_` di telegram, sottofondo, claude_cli, gate, voce, voice, manutenzione, dotenv, richieste, web_proxy e gabbia, 19 file): `3600 passed, 4 skipped` → `3674 passed, 5 skipped`.
-- gabbia + gabbia_lavoro + gabbia_proposta da utente senza privilegi (uid 65534): `570 passed, 1 skipped` → `644 passed, 2 skipped`.
-- Kernel: `=== RIEPILOGO: 1453 PASS, 0 FAIL ===`, invariato.
-- 69 mutanti miei sul codice nuovo: 68 uccisi. Uno, le parentesi quadre di un indirizzo IPv6, si vede solo dove IPv6 c'è.
+```
+=== RIEPILOGO: 1471 PASS, 0 FAIL ===
+```
+
+- `tests/test_unit_web_cerca.py`: 43 passed. Dopo il merge: gate + web_cerca + web_leggi + avvisa_operatore 1444 passed, 1 skipped.
+- Fuori scope: `tests/test_unit_web_browser.py::test_testo_scritto_dal_javascript` fallisce solo in questo container (bwrap non funziona qui); la PR non tocca il browser.
 
 ## §6 STATO CI
 
-Run sul ramo al momento della scrittura (`gh api repos/Gasss23/Gas/actions/runs?branch=claude/mac-gabbia-fetta6`):
+Run sul push precedente (27243da1, verificate dalla verifica esterna e dal bot): unit-suite success, handoff-check success, verifica-bot success (APPROVATO CON RISERVE).
 
-```
-52420576796 verifica-bot 76fd40d6 completed cancelled
-52420577796 verifica-bot 76fd40d6 completed success
-52420505199 verifica-bot 76fd40d6 completed skipped
-52420502884 CI 76fd40d6 completed success
-52412691629 verifica-bot 9dd6ff71 completed skipped
-52412689477 CI 9dd6ff71 completed success
-52412530692 verifica-bot c8428204 completed skipped
-52412525153 CI c8428204 completed success
-```
-
-- ae9b62f7: nessuna run su questo SHA; viaggia nello stesso push di c8428204.
-- c8428204, 9dd6ff71 e 76fd40d6: run proprie, verdi; `verifica-bot` neutral su 76fd40d6 (un primo giro si è annullato, ne erano partiti due insieme).
-- c8d957a6 e 577aaa8a: nessuna run su questi SHA; il loro albero lo prova la run di 76fd40d6, dello stesso push.
-- 663bf546 e 19bd54b8: nessuna run su questi SHA; viaggiano nello stesso push di questo commit di report, e il loro albero lo prova la sua run.
-- Commit di questo giro: run non ancora disponibile alla scrittura dell'handoff.
-- 528b5656 (testa della #564): run 52404833085, verde; `verifica-bot` neutral.
-- Bot: APPROVATO CON RISERVE su 76fd40d6 (https://github.com/Gasss23/Gas/pull/567#pullrequestreview-6538522605); riparte da solo su questo push.
+Mappatura commit→run:
+- 95d717ca, 41dec3d2, 1fc2b5d0, 3b99e225, 1bd87cfb, 734df8c1: contenuto nell'albero di 27243da1 (run del 22-12 su 27243da1; 3b99e225 ebbe una run CI sua).
+- 27243da1: CI e verifica-bot success.
+- 0b9a9ef7, 2e9b816a, 947e24ef, d4461ecc: run non ancora disponibile alla scrittura dell'handoff.
 
 ## §7 RISERVE APERTE
 
-- Da fare su questa testa: CI, bot, verifica esterna, conferma di M1 che la MEDIA S-1 della #564 è chiusa.
-- S-5 di M1 sulla #560, COSMETICA: aspetta il prossimo cambio di `lancia.sh`.
-- Hook con `python3 -c` senza `-I`: PR a parte, decisione 2 del §0.
-- **Prova sul Mac prima del merge** (M1, comandi nello stato): la sonda nuova da una copia a parte deve rispondere `(True, …)`. Il punto incerto è `::1`: se il `curl` di Apple nella gabbia non lo risolve esce 6, il doctor darebbe un FAIL falso e i lavori non partirebbero. In quel caso non si mergia e si corregge la prova.
-- Limite dichiarato: una chiave può essere scritta anche in un testo che sembra normale; il LEGGIMI lo dice.
-- macOS, GitHub vero e Telegram vero non provati da qui.
-- Aperte dalla #564: quelle del §7 del suo handoff (`git show 528b5656:reports/handoff.md`), meno R-1137G-1 e V-1 e V-2 del bot sulla #562, chiuse qui.
+- R-1071WEB-4 BASSA — DNS, connessione e handshake senza tetto complessivo.
+- R-1072WEB-1 BASSA — separatori larghi: falsi positivi nel verso sicuro.
+- R-1072WEB-2 COSMETICA — controlli ridondanti nella decompressione.
+- R-1073WEB-5 BASSA — canale di scelta del risultato; nessun tetto giornaliero alle ricerche; nomi mai salvati non riconosciuti.
+- R-1076WEB-1 COSMETICA — due righe oltre 100 caratteri in `modules/web/cerca.py`.
+- R-1076WEB-2 COSMETICA — socket del test della scadenza chiusi solo se passa.
+- R-1077WEB-1 BASSA e R-1077WEB-2 COSMETICA — «PR aperte» dello stato: corrette nel commit di merge.
+- Tutte in `reports/stato_progetto.md` (riga «#547 ricerca sul web»).
