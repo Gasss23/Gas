@@ -25,6 +25,10 @@
    - Prove con la CLI vera e l'API finta: 211 casi con la regola nuova, 0 fughe; anche le 62 lettere e cifre ASCII prima di una «@» non convertita, cioè le email, non leggono nulla. Sonda rilanciabile `reports/sonde_ingresso_cli.py`: controllo grezzo FUGA, 88 casi 0 fughe.
    - S-2: oracolo nei test senza regex (`_rif_aperto`) provato su ogni carattere 0x0000-0x30FF prima e dopo la «@»; test del ripiego senza `--input-format`.
    - Test: `tests/test_unit_claude_cli.py` 140 passed; kernel 1445 PASS, 0 FAIL. Revisore #1090-L.
+8. 29-12: rimergiato main e corretto il bot su 0c939adf, che aveva dato BOCCIATO per due motivi:
+   - V-1 ALTA: handoff-check rosso, perché l'ultimo verdetto nell'handoff citava una sola riga di codice. Nuovo giro del revisore, #1130-L APPROVATO, con le citazioni;
+   - V-2 BASSA: tolte le righe vecchie dallo stato.
+   Test: claude_cli 140 passed, kernel 1453 PASS, 0 FAIL.
 
 ## Decisione dell'operatore
 

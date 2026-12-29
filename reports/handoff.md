@@ -1,12 +1,12 @@
 # HANDOFF — Dossier di fine sessione
 
-**Sessione:** 2026-12-22, ripresa il 2026-12-26. FETTA DI SICUREZZA: ingresso di `claude -p` reso inerte (sotto-chat latenza voce di M1, ramo `claude/cli-ingresso-inerte`).
+**Sessione:** 2026-12-22, ripresa il 2026-12-26 e il 2026-12-29. FETTA DI SICUREZZA: ingresso di `claude -p` reso inerte (sotto-chat latenza voce di M1, ramo `claude/cli-ingresso-inerte`).
 
 ---
 
 ## §0 DECISIONI UMANE RICHIESTE
 
-1. **Fetta di sicurezza.** Il secondo passaggio di M1 su 6213e2a3 è BOCCIATO, con S-1 ALTA (https://github.com/Gasss23/Gas/pull/548#issuecomment-8082528532). La correzione è in questo commit. M1 rifà il secondo passaggio e, se è OK, mergia lui.
+1. **Fetta di sicurezza.** Il secondo passaggio di M1 su 6213e2a3 è BOCCIATO, con S-1 ALTA (https://github.com/Gasss23/Gas/pull/548#issuecomment-8082528532). La correzione è in 0c939adf. Il 29-12 ho rimergiato main e corretto il rosso di handoff-check. M1 rifà il secondo passaggio e, se è OK, mergia lui.
 2. La #545 è già su main (cb8b424f). Questo ramo l'ha rimergiata.
 
 ---
@@ -36,15 +36,15 @@
 `git diff --stat` contro `origin/main` (che ora contiene la #545 e la #546); per `reports/handoff.md` i conteggi sono «n/d», perché il file cambia nel commit che lo contiene.
 
 ```
- .claude/agents/memoria_revisore.md |  10 +
- brains/claude_cli.py               |  51 ++++-
+ .claude/agents/memoria_revisore.md |  11 ++
+ brains/claude_cli.py               |  51 +++++-
  reports/bacheca.md                 |   1 +
- reports/diff_sessione.md           |  24 +-
+ reports/diff_sessione.md           |  22 +--
  reports/handoff.md                 | n/d
- reports/sonde_ingresso_cli.py      |  97 ++++++++
- reports/stato_progetto.md          |   4 +
- reports/ultimo_report.md           |  64 +++---
- tests/test_unit_claude_cli.py      | 166 ++++++++++++++
+ reports/sonde_ingresso_cli.py      |  97 ++++++++++
+ reports/stato_progetto.md          |   1 +
+ reports/ultimo_report.md           |  77 ++++----
+ tests/test_unit_claude_cli.py      | 166 +++++++++++++++++
 ```
 
 ---
@@ -54,7 +54,8 @@
 `git log --oneline` dalla base, più il commit che contiene questo handoff.
 
 ```
-(questo commit) fix(cervello): «@» inerte anche coi caratteri di controllo (S-1 del secondo passaggio)
+(questo commit) Merge origin/main in claude/cli-ingresso-inerte (29-12)
+0c939adf fix(cervello): «@» inerte anche coi caratteri di controllo (S-1 del secondo passaggio)
 6213e2a3 Merge origin/main in claude/cli-ingresso-inerte (conflitti solo in report e memorie, risolti da M1)
 756f2d52 Merge origin/main (#545, #546) in claude/cli-ingresso-inerte, richieste del secondo passaggio
 9e458e06 docs(report): riserve della verifica esterna (#548)
@@ -286,11 +287,50 @@ Seguito della review #1090-L sulla PR #548: ho ricontrollato la sonda corretta e
 
 Ho aggiunto la riga di seguito #1090-L in coda a `/tmp/claude-0/s/587668410355/scratchpad/wt3/.claude/agents/memoria_revisore.md` e ho fatto `git add`. Non ho committato.
 
+
+Review #1130-L (29-12, merge di main nell'head 0c939adf):
+
+## VERDETTO: APPROVATO
+
+Giro #1130-L, PR #548 (fetta di sicurezza): merge in corso di origin/main nell'head 0c939adf, nel worktree /tmp/claude-0/s/587668410355/scratchpad/wt3. Prima di aggiungere la mia riga di memoria, lo SHA-256 del diff staged era 200fa8cc…
+
+**1. Le modifiche di main ai due file non vanno perse**
+- `git diff <merge-base> origin/main` (merge-base ea95cc08) è vuoto per `brains/claude_cli.py` e `tests/test_unit_claude_cli.py`: dall'ultimo merge main non ha toccato i due file, quindi non c'è niente che si possa perdere.
+- Sui due file l'indice è uguale a HEAD: 0 righe di differenza, cioè il codice già revisionato in #1090-L.
+- `git diff origin/main -- brains/ tests/ modules/ gas.py` contiene solo `brains/claude_cli.py` (+51/−8) e `tests/test_unit_claude_cli.py` (+166).
+- Gli altri file di codice staged (gas.py, modules/gabbia, proxy, crm, i test di main) arrivano da main e non differiscono da origin/main.
+- `git ls-files -u` è vuoto e `git diff --cached --check` è pulito.
+
+**2. Ogni strada verso lo stdin della CLI passa ancora da `_senza_codice` → `_inerte`**
+- `brains/claude_cli.py:149`: la regex `_RIFERIMENTO_CLI = (?<![A-Za-z0-9])@` rende inerte ogni «@» non preceduta da una lettera o cifra ASCII. Rischio esaminato: caratteri di controllo e spazi Unicode dopo la «@» (U+001C-U+001F, U+0085), che l'S-1 aveva trovato. Il lookbehind non guarda cosa segue la «@», quindi questi caratteri non possono aggirarla. Esito: ok.
+- `brains/claude_cli.py:171`: `_senza_codice` chiama `_inerte` dopo aver tolto il codice. Chi la usa:
+  - `brains/claude_cli.py:197`: il blocco di sistema della voce;
+  - `brains/claude_cli.py:223`: i messaggi dell'utente;
+  - `brains/claude_cli.py:232`: le risposte del modello, compresi gli argomenti delle chiamate serializzati in JSON;
+  - `brains/claude_cli.py:236`: i risultati degli strumenti.
+  - Gli attributi id e nome passano da `_attributo`, che ora cambia anche la «@» in «_».
+  - Il ripiego della voce (righe 850-858) rifà `_trascrizione`, e `_messaggio_stream` incapsula testo già inerte.
+  - Esito: ok, nessun bypass.
+- `brains/claude_cli.py:1015` e `brains/claude_cli.py:480`: `_di_nuovo_chiocciola` vale solo in uscita (risposta e argomenti). Rischio esaminato: che riapra un riferimento. Non può: al turno dopo la trascrizione lo rende di nuovo inerte. Esito: ok.
+- `tests/test_unit_claude_cli.py:1264`: l'oracolo `_rif_aperto` è scritto senza usare la regex del codice. `tests/test_unit_claude_cli.py:1271` lo prova su tutti i caratteri da U+0000 a U+30FF, sia prima sia dopo la «@». Rischio esaminato: un oracolo che ricopia la regex e quindi non prova niente. Non è così. Esito: ok.
+- `tests/test_unit_claude_cli.py:820`: ci sono i casi U+0085 e U+001C-U+001F del secondo passaggio. Esito: ok.
+
+**3. Test**: `pytest -q tests/test_unit_claude_cli.py` dà 140 passed, uguale al tuo numero.
+
+**Finding**: nessuno.
+
+**Cosa non ho verificato**
+- Non ho rilanciato la suite del kernel (tu dichiari 1453 PASS): il codice di main è fuso senza modifiche ed è già verde su main.
+- Non ho controllato sulla CLI vera se la «@» viene espansa nel file del system prompt. Quel file non passa da stdin, è fuori dal perimetro della #548 e non si può riprodurre qui senza la CLI.
+
+Ho aggiunto la riga #1130-L in coda a /tmp/claude-0/s/587668410355/scratchpad/wt3/.claude/agents/memoria_revisore.md e fatto `git add`, senza committare. Dopo l'aggiunta lo SHA del diff staged cambia: va ricalcolato prima di `segna_review_ok.sh`.
+
 ---
 
 ## §5 DELTA TEST DEL MOTORE
 
-- `tests/test_unit_claude_cli.py`: da 77 a 89 passed (12 nuovi); dopo il merge di main (che porta i test della #545) e i test del secondo passaggio: 129 passed; dopo la correzione di S-1 (26-12): 140 passed. Con `tests/test_unit_crm.py`: 342 passed (conteggio della verifica esterna, V-3).
+- `tests/test_unit_claude_cli.py`: da 77 a 89 passed (12 nuovi); dopo il merge di main (che porta i test della #545) e i test del secondo passaggio: 129 passed; dopo la correzione di S-1 (26-12): 140 passed.
+- Dopo il merge di main del 29-12: `tests/test_unit_claude_cli.py` 140 passed; `python tests/test_unit_kernel.py` 1453 PASS, 0 FAIL (main ha aggiunto test). Con `tests/test_unit_crm.py`: 342 passed (conteggio della verifica esterna, V-3).
 - `python tests/test_unit_kernel.py`: 1445 PASS, 0 FAIL (invariato).
 
 ---
@@ -311,4 +351,7 @@ Da leggere sulla PR dopo il push.
 - Secondo passaggio di M1 (APPROVATO CON RISERVE): S-1 BASSA, dichiarata come limite; S-2 (conflitti e test della strada voce), fatta; S-3/S-4 COSMETICHE, fatte.
 - Nessuna riserva aperta del revisore: R-1080L-1 MEDIA è chiusa in #1083-L; R-1086L-1 COSMETICA e R-1086L-2 BASSA (test) corrette nello stesso giro.
 - Secondo passaggio su 6213e2a3: S-1 ALTA, corretta; S-2 BASSA, fatta (R-1090L-1: l'oracolo verifica la regola dichiarata, la prova sulla CLI è la sonda, che non gira in CI); S-3 COSMETICA, limite dichiarato. Resto di R-1090L-2 COSMETICA: la sonda lancia la CLI con meno opzioni di `comando()` (la sonda del revisore con le opzioni vere: 0 fughe).
+- Bot su 0c939adf (verifica-bot failure, BOCCIATO):
+  - V-1 ALTA: handoff-check rosso, perché l'ultimo verdetto del §4 citava una sola riga di codice del diff. Chiusa: ora l'ultimo blocco è il #1130-L, con più citazioni.
+  - V-2 BASSA: righe incoerenti in `reports/stato_progetto.md` (PR aperte vecchie, doppione della #545). Chiusa al merge di main.
 - Limite: prove fatte solo con le CLI del cloud (2.1.354, 2.1.355, 2.1.358), non con quella del Mac.

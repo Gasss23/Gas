@@ -303,8 +303,11 @@ Il protocollo vive in `.claude/verifica_esterna.md` (lo cambia solo l'operatore)
 2026-10-11 è l'agente di verifica a pubblicare il proprio verdetto integrale come commento
 sulla PR: quella è la fonte provabile (non più un archivio in `reports/`). Quando arriva il
 verdetto, riportalo all'operatore con i finding in sintesi in chat; se una fetta dichiara
-chiusa una riserva «verifica esterna #N», il riferimento è quel commento sulla PR #N. Per le fette di sicurezza (cancello, firma, sandbox, gate) dire anche
-all'operatore di fare il secondo passaggio nella chat claude.ai col link della PR.
+chiusa una riserva «verifica esterna #N», il riferimento è quel commento sulla PR #N. Per le fette di sicurezza (cancello, firma, sandbox, gate, token, segreti) il secondo
+passaggio indipendente lo lancia la chat M1 (CLAUDE.md §3-E, dal 2026-12-26): la chat autrice
+NON lo fa da sé e NON lo chiede all'operatore, ma manda a M1 il link della PR e l'head. M1
+pubblica il verdetto integrale sulla PR; un MEDIA o un ALTA blocca il merge. Se l'autrice è M1 stesso, vale il ripiego di CLAUDE.md §3-E: lo lancia un'altra
+chat attiva del progetto (o la chat claude.ai), mai M1 sul proprio lavoro.
 
 ---
 
@@ -316,8 +319,7 @@ breve di CLAUDE.md («cosa ho fatto» / «cosa devi fare tu»). L'URL stampato d
 `fine_task_finale.sh` serve solo all'agente per lanciare la verifica esterna (§4quater):
 deve essere quello reale dello script, mai inventato.
 L'URL lo usa SOLO l'agente: non va mai stampato all'operatore (decisione dell'operatore
-2026-10-11). Per il secondo passaggio nella chat claude.ai sulle fette di sicurezza
-(§4quater) all'operatore basta il link della PR.
+2026-10-11). Per il secondo passaggio sulle fette di sicurezza (§4quater) a M1 bastano il link della PR e lo SHA dell'head.
 
 ---
 

@@ -1,0 +1,80 @@
+(version 1)
+; Gabbia dei comandi di Gas sul Mac (fette 2a e 2b, reports/proposta_comandi_mac.md, decisioni del 20-12).
+; Installata da scripts/gabbia/installa.sh in "/Library/Application Support/Gas/gabbia.sb"
+; (di root, 644): Gas e l'utente separato non la possono cambiare.
+; Dopo ogni modifica va rilanciato installa.sh: la sonda confronta l'impronta SHA-256 del profilo
+; installato con questo file e, se sono diversi, il doctor dà FAIL.
+; Parametri passati con -D dal lanciatore di root (scripts/gabbia/lancia.sh):
+;   COPIA  la copia di lavoro, figlia di /Users/Shared/gas-prove
+;   TMP    la cartella temporanea dentro la copia
+; Le regole dopo prevalgono su quelle prima.
+
+(deny default)
+
+; Processi: lanciare programmi e figli, segnali solo dentro la gabbia.
+(allow process-exec)
+(allow process-fork)
+(allow signal (target same-sandbox))
+(allow sysctl-read)
+
+; Lettura: il sistema sì; le cartelle degli utenti, i volumi e le chiavi no; la copia sì.
+(allow file-read*)
+(deny file-read*
+  (subpath "/Users")
+  (subpath "/Volumes")
+  (subpath "/System/Volumes/Data/Users")
+  (subpath "/System/Volumes/Data/Volumes")
+  (subpath "/private/var/root")
+  (subpath "/System/Volumes/Data/private/var/root")
+  (subpath "/private/tmp")
+  (subpath "/System/Volumes/Data/private/tmp")
+  (subpath "/private/var/tmp")
+  (subpath "/System/Volumes/Data/private/var/tmp")
+  (subpath "/private/var/folders")
+  (subpath "/System/Volumes/Data/private/var/folders")
+  (subpath "/Library/Keychains")
+  (subpath "/System/Volumes/Data/Library/Keychains")
+  (subpath "/Library/Application Support")
+  (subpath "/System/Volumes/Data/Library/Application Support")
+  (subpath "/opt/homebrew/etc")
+  (subpath "/System/Volumes/Data/opt/homebrew/etc")
+  (subpath "/opt/homebrew/var")
+  (subpath "/System/Volumes/Data/opt/homebrew/var")
+  (subpath "/usr/local/etc")
+  (subpath "/System/Volumes/Data/usr/local/etc")
+  (subpath "/usr/local/var")
+  (subpath "/System/Volumes/Data/usr/local/var")
+  (subpath "/private/etc/sudoers.d")
+  (subpath "/System/Volumes/Data/private/etc/sudoers.d"))
+; Di Homebrew solo i certificati pubblici: senza, il suo Python non può controllare un sito https.
+(allow file-read*
+  (subpath "/opt/homebrew/etc/ca-certificates")
+  (literal "/opt/homebrew/etc/openssl@3/cert.pem")
+  (literal "/opt/homebrew/etc/openssl@3/openssl.cnf")
+  (subpath "/usr/local/etc/ca-certificates")
+  (literal "/usr/local/etc/openssl@3/cert.pem")
+  (literal "/usr/local/etc/openssl@3/openssl.cnf"))
+(allow file-read-metadata
+  (literal "/Users")
+  (literal "/Users/Shared")
+  (literal "/Users/Shared/gas-prove"))
+(allow file-read* (subpath (param "COPIA")))
+
+; Scrittura: solo la copia e la sua cartella temporanea, più /dev/null.
+(allow file-write* (subpath (param "COPIA")) (subpath (param "TMP")))
+(allow file-write-data (literal "/dev/null"))
+
+; Niente terminale: un programma nella gabbia non deve leggere quello che si scrive nella finestra da
+; cui è partito Gas, né scriverci comandi.
+(deny file-read* file-write* file-ioctl (literal "/dev/tty"))
+
+; Servizi di sistema minimi: nomi degli utenti e registro di sistema.
+(allow mach-lookup
+  (global-name "com.apple.system.opendirectoryd.libinfo")
+  (global-name "com.apple.system.logger"))
+
+; Rete: solo verso il proxy «solo elenco» del kernel (decisione 3, modules/gabbia/rete.py), su una
+; porta fissa di questo computer. Tutto il resto resta chiuso: Internet diretta, DNS, le altre porte
+; locali (server voce, CRM), ascoltare. Seatbelt accetta solo «localhost» o «*» come indirizzo.
+(deny network*)
+(allow network-outbound (remote ip "localhost:47821"))

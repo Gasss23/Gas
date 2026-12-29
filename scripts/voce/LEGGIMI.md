@@ -182,6 +182,22 @@ capitare che risponda «Gas sta già ascoltando». In questi casi guarda il log.
 Dura fino a `riprendi.sh` o al prossimo riavvio del Mac (all'accesso l'ascolto riparte da
 solo).
 
+## Parlare senza «Hey Jarvis» (tasto)
+
+Quando la parola non viene sentita, un tasto apre la conversazione come se l'avessi detta
+(«Sì, signore?», poi la tua richiesta):
+
+```bash
+launchctl kill SIGUSR1 gui/$(id -u)/com.gas.ascolto
+```
+
+Per averlo su una scorciatoia di tastiera: app Comandi rapidi → nuovo comando rapido →
+azione «Esegui script shell» con la riga sopra → nelle impostazioni del comando
+«Aggiungi abbreviazione da tastiera». Il tasto funziona solo mentre Gas aspetta la parola:
+premuto mentre Gas parla o durante una conversazione non interrompe e non apre niente (nel
+log: «tasto premuto … ignorato»). Da provare sul Mac prima di contarci. Solo nel primo istante dopo l'avvio dell'ascolto
+(prima che il tasto sia pronto) il segnale ferma l'ascolto, che launchd riavvia da solo.
+
 ## Privacy
 
 - Prima della parola di attivazione l'audio resta solo in memoria. Lo legge openWakeWord
@@ -193,6 +209,11 @@ solo).
   i turni di seguito (`GAS_VOICE_MAX_TURNI`), anche chi parla nei secondi dopo una risposta
   finisce al server: senza la parola ogni frase dura al massimo 15 secondi (oltre non si
   manda) e Gas chiude la conversazione se capisce che non parlavi a lui.
+- **Trascrizioni su disco (solo se le accendi).** Con `GAS_VOCE_LOG_TRASCRIZIONE=1` il
+  testo di ogni richiesta trascritta dal server voce (anche quelle scartate: TV, stanza)
+  resta in `~/.gas_trascrizioni/trascrizioni.log` (e nella copia `.1`), fuori dalla cartella
+  di Gas, leggibile solo da te. Spegnerlo non cancella niente: per cancellare
+  `rm -r ~/.gas_trascrizioni`. L'audio non si salva mai.
 - **Il `.env` vince sui predefiniti.** Se nel `.env` hai ancora `GAS_ASCOLTO_SOGLIA=0.6`
   (la mitigazione del 9/11), la soglia nuova 0,7 non vale: toglila. `GAS_VOICE_MAX_TURNI=1`
   ora è il predefinito e si può togliere. All'avvio `.gas_voce/ascolto.log` scrive
@@ -207,9 +228,10 @@ solo).
   con qualcuno senza Gas, `bash scripts/voce/pausa.sh`.
 - Se dopo un bip di errore non sai se Gas ha fatto la cosa (il server può aver eseguito
   la richiesta e poi fallito la voce), chiediglielo invece di ripeterla.
-- La richiesta registrata resta in memoria e va solo al server voce. **Nessuna
-  registrazione delle richieste viene salvata.** Le sole registrazioni salvate sono quelle
-  che fai tu apposta per la verifica della voce (`.gas_voce/verifica/`, vedi sopra).
+- La richiesta registrata resta in memoria e va solo al server voce. **Nessun audio
+  delle richieste viene salvato.** Le sole registrazioni salvate sono quelle che fai tu
+  apposta per la verifica della voce (`.gas_voce/verifica/`, vedi sopra). Il testo
+  trascritto si salva solo se accendi `GAS_VOCE_LOG_TRASCRIZIONE` (vedi sopra).
 - Il server voce manda l'audio a Groq per la trascrizione e il testo a ElevenLabs per la
   voce (vedi `modules/voice/server.py`): questo vale da quando dici la parola, non prima.
 - La risposta di Gas passa da un file temporaneo leggibile solo da te, cancellato appena
