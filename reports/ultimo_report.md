@@ -1,37 +1,27 @@
-# Ultimo report — 2026-12-29 — comandi sul Mac: note basse dopo la #567 (PR #570)
+# Ultimo report — 2026-12-29 — hook che non eseguono codice del ramo scaricato (PR #571)
 
 ## DECISIONI UMANE RICHIESTE
 
-1. Merge della PR #570 (https://github.com/Gasss23/Gas/pull/570): lo fa M1. Il secondo passaggio c'è già su 75211eb3 (https://github.com/Gasss23/Gas/pull/570#issuecomment-8174030173, APPROVATO CON RISERVE); M1 non lo rifà se la testa nuova aggiunge solo main e i report, ed è così (vedi «Esito»). Mancano CI, bot e verifica esterna sulla testa nuova.
-2. **Prova di revoca del token di Claude**, prima del primo lavoro vero (passi in `scripts/gabbia/LEGGIMI.md`): se un token non si può revocare, il rischio che esca dalla gabbia diventa MEDIA e ci si ferma.
-3. PR a parte sulla macchina di controllo (`python3 -I -c` nei due hook `promemoria_end.sh` e `review_gate.sh`): assegnata da M1 a questa sotto-chat, in preparazione.
-4. Regola di merge per il codice di Gas (§8 della proposta): il merge resta all'operatore anche col verdetto pulito. Raccomandazione: sì.
-5. Account GitHub di Gas, solo se si vuole usare `/proponi_…` (passi in `scripts/gabbia/LEGGIMI.md`).
+1. Merge della PR #571 (https://github.com/Gasss23/Gas/pull/571): dopo CI, bot, verifica esterna e secondo passaggio di M1. È la macchina di controllo: il bot può essere neutral e in quel caso decide l'operatore.
+2. `.claude/commands/fine-task.md` (R-1151G-4 BASSA): aggiungere `-I` ai suoi quattro `python3 -c`? Decide M1. Raccomandazione: sì, nella prossima PR sulla macchina di controllo.
 
 ## Esito
 
-- **#567 mergiata** (023dacfa, 29-12, da M1), con dentro #561, #562 e #564. M1 ha confermato chiuse le MEDIE e ha provato la sonda sul Mac: `(True, …)` in 2,8 secondi (https://github.com/Gasss23/Gas/pull/567#issuecomment-8173104259).
-- **S-1 BASSA di M1** (https://github.com/Gasss23/Gas/pull/567#issuecomment-8173104259), V-1 BASSA del bot (https://github.com/Gasss23/Gas/pull/567#pullrequestreview-6539083913) e V-1 BASSA della verifica esterna (https://github.com/Gasss23/Gas/pull/567#issuecomment-8171889784): `CHIUSA` in 74960c3b. Un `/sblocca` mandato subito dopo `/blocca` faceva salvare le modifiche del lavoro.
-- **S-2 BASSA di M1**: `CHIUSA` in 8d26083f. Da una raccolta incompleta Gas non offre né accetta la richiesta di una PR.
-- **S-3 BASSA di M1**: `CHIUSA` in 8d26083f. Il numero dei file nuovi esclusi da `.gitignore` è anche nel testo della PR.
-- **S-4 BASSA di M1** (file di test e requisiti proponibili): `NON CAMBIATA — limite dichiarato, i file sono segnati e il LEGGIMI vieta di lanciare i test sul Mac`.
-- **Cosmetiche** di bot e verifica esterna: `CHIUSE` in 74960c3b. Una copia senza diario non è un lavoro interrotto; un processo morto senza avvisare lascia una riga nel log.
-- **Stato snellito**: le voci di #561, #562, #564 e #567 sono in `reports/stato_storico.md`; nello stato resta una riga con quello che è aperto.
-- **Main riunito** (d8ea6063): #547 e #548. Conflitti solo nei report; il codice della fetta non cambia: `git diff` del codice rispetto a main ha la stessa impronta (`git patch-id`) prima e dopo, 7df5104e6b85e2a7 per moduli, test e script, ac3bf07e13a351cf per `gas.py`.
-- **Giri su 75211eb3**, nessuna ALTA o MEDIA: bot neutral, APPROVATO CON RISERVE (https://github.com/Gasss23/Gas/pull/570#pullrequestreview-6539781157: V-1 BASSA, V-2 e V-3 COSMETICHE); secondo passaggio di M1 APPROVATO CON RISERVE (https://github.com/Gasss23/Gas/pull/570#issuecomment-8174030173: S-1 BASSA, S-2, S-3 e S-4 COSMETICHE). `DEFERITE` a una PR dopo, perché M1 mergia questa senza rifare il passaggio solo se il codice non cambia. La verifica esterna su 75211eb3 è APPROVATO CON RISERVE (https://github.com/Gasss23/Gas/pull/570#issuecomment-8174318732: V-1 BASSA, il conflitto con main, chiusa dal merge; V-2 BASSA e V-5 COSMETICA, uguali a V-1 e V-3 del bot; V-3 e V-4 COSMETICHE, `DEFERITE` alla stessa PR; V-6 COSMETICA, righe superate in «Da fare sul Mac», corretta nello stato).
-- **Riserve finali di #547 e #548** nello stato: `FATTA`. Il bot aveva segnalato che non c'erano (https://github.com/Gasss23/Gas/pull/547#pullrequestreview-6539723354, https://github.com/Gasss23/Gas/pull/548#pullrequestreview-6539830246).
+- **Hook con Python isolato** (f14000d8): `FATTA`. `-I` in ogni `python3 -c` e `python -c` di `promemoria_end.sh` e `review_gate.sh`. Il difetto l'ha trovato il revisore nella #1136-G; la PR l'ha chiesta M1 il 29-12.
+- **`scripts/hash_diff_staged.sh`**: `FATTA`, fuori dalla lettera della richiesta di M1. Lo lancia `review_gate.sh` e aveva lo stesso difetto, nel solo ripiego senza `sha256sum` e `shasum`.
+- **Test**: moduli ostili veri nella radice, con e senza `jq`, con il solo `python`; un test rifiuta le chiamate future senza `-I`. In più, `LC_ALL=C` nella prima ricerca di `review_gate.sh`: un accento letto male non apre il gate (R-1151G-1).
+- **Non cambiato**: i `python3 -c` che l'agente lancia a mano seguendo `.claude/commands/fine-task.md`. Non sono hook, e girano sul ramo dell'agente.
+- **#570 mergiata** (b3ab3421, da M1): stato, storico, roadmap e bacheca aggiornati. La verifica esterna sulla sua testa è arrivata dopo il merge: APPROVATO CON RISERVE, nessuna ALTA o MEDIA (https://github.com/Gasss23/Gas/pull/570#issuecomment-8174968179). Le note basse sono corrette in un altro ramo, PR dopo.
 
 Review:
-- #1145-G: APPROVATO CON RISERVE.
-- #1146-G: APPROVATO.
-- #1147-G: APPROVATO CON RISERVE.
-- #1148-G: APPROVATO.
-- #1150-G (merge di main): APPROVATO CON RISERVE.
+- #1151-G: APPROVATO CON RISERVE.
+- #1152-G: APPROVATO CON RISERVE.
 
-Test, sull'albero unito a main:
-- Kernel: 1471 PASS, 0 FAIL. Insieme largo: 3764 passed, 5 skipped. Gabbia, lavori e proposta da utente senza privilegi: 658 passed, 2 skipped.
+Test:
+- Suite degli hook: 222 passed.
+- Handoff-check, bot e gasmerge: 1212 passed.
+- Mutanti: tolto `-I` da ognuna delle cinque chiamate e `LC_ALL=C` dalla ricerca, tutti uccisi.
 
 ## Anomalie
 
-- La review #1145-G ha trovato instabile uno dei test nuovi (3 cadute su 40): corretto prima del commit, 0 su 60.
-- macOS, GitHub vero e Telegram vero non provati da qui.
+Il Mac non è provato da qui: `python3` di Xcode, bash 3.2 e grep di sistema.

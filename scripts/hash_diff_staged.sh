@@ -14,5 +14,6 @@ if command -v sha256sum >/dev/null 2>&1; then
 elif command -v shasum >/dev/null 2>&1; then
   printf '%s' "$DIFF" | shasum -a 256 | cut -d' ' -f1
 else
-  printf '%s' "$DIFF" | python3 -c "import hashlib,sys;print(hashlib.sha256(sys.stdin.buffer.read()).hexdigest())"
+  # -I: niente moduli presi dalla cartella corrente (lo chiama l'hook review_gate.sh).
+  printf '%s' "$DIFF" | python3 -I -c "import hashlib,sys;print(hashlib.sha256(sys.stdin.buffer.read()).hexdigest())"
 fi
