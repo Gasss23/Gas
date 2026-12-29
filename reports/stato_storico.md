@@ -1851,3 +1851,11 @@ Nota (2026-12-10, R-928R7-2): «nessun mutante vivo» qui sopra vale per le 63 r
 ### Voce della #547 com'era in «PR aperte» al merge (29-12, 678af6cf)
 
 - **#547** (`claude/ricerca-web`, sotto-chat di M1, dal 22-12): ricerca sul web per Gas, proposta `reports/proposta_ricerca_web.md`; `modules/web/cerca.py`; `cerca_web` e `leggi_pagina` in `gas.py` e nel cancello; correzioni del secondo passaggio di M1 (S-1 MEDIA chiusa: nomi e dati dei clienti alla firma) e della verifica esterna. Fetta di sicurezza: secondo passaggio di M1 sul nuovo push prima del merge. Decisione 17.
+
+### Voce della #570 com'era in «PR aperte» al merge (29-12, b3ab3421)
+
+- **#570** (`claude/mac-gabbia-fetta7`, sotto-chat di M1, 29-12): note basse rimaste dopo la #567, fetta di sicurezza. `/blocca` non salva niente neanche con `/sblocca` subito dopo; da una raccolta incompleta Gas non propone una PR; i file esclusi da `.gitignore` sono contati anche nella PR; due cosmetiche. Review #1145-G APPROVATO CON RISERVE; #1146-G APPROVATO; #1147-G APPROVATO CON RISERVE; #1148-G APPROVATO; #1150-G (merge di main) APPROVATO CON RISERVE, due cosmetiche nello stato, corrette. Su 75211eb3 bot (pullrequestreview-6539781157), verifica esterna (issuecomment-8174318732) e secondo passaggio di M1 (issuecomment-8174030173) APPROVATO CON RISERVE, nessuna ALTA o MEDIA. La testa nuova aggiunge solo main (#547 e #548) e i report. **Vanno in una PR dopo** (ramo `claude/mac-gabbia-note570`, in preparazione):
+  - V-1 BASSA del bot, un test che può cadere sotto carico; V-2 e V-3 COSMETICHE, un commento in `proposta.py` e il diario di una copia rimasta;
+  - della verifica esterna: V-2 BASSA e V-5 COSMETICA, uguali a V-1 e V-3 del bot; V-3 COSMETICA (la riga del log per l'uscita 1 dice sempre «l'operatore lo sa già»); V-4 COSMETICA (la PR non dice che cache e ambienti Python non sono contati fra i file esclusi);
+  - R-1149G-1 BASSA: `/blocca` può interrompere la pulizia della copia, che resta sul disco fino al lavoro dopo; R-1149G-2 COSMETICA, il LEGGIMI deve dire che il diario di una copia rimasta non si cancella dopo sette giorni;
+  - S-1 BASSA di M1: con `/blocca` e `/sblocca` a lavoro già raccolto, durante il salvataggio, le modifiche restano e Gas offre la PR; S-2, S-3 e S-4 COSMETICHE (tipo del campo `incompleto`, esito della scrittura del segno, orologio).

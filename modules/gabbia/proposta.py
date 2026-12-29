@@ -13,9 +13,9 @@ riprende con la catena di sempre (revisore, CI, bot) non le può mergiare nessun
 Come nasce la PR (`proponi`):
 1. si rilegge il diff salvato: dev'essere quello dell'impronta mandata all'operatore (§5, regola 4), che è
    scritta nel comando: chi cambia i file dopo non cambia quello che l'operatore ha approvato (S-2 di M1);
-2. si rifiuta quello che l'operatore non può aver letto (file binari, caratteri invisibili: R-1130G-1) e
-   quello che agisce appena si scarica il ramo (`perche_no`), e si cercano i segreti, anche nelle
-   codifiche più comuni;
+2. si rifiutano le modifiche che possono essere incomplete, quello che l'operatore non può aver letto (file
+   binari, caratteri invisibili: R-1130G-1) e quello che agisce appena si scarica il ramo (`perche_no`), e si
+   cercano i segreti, anche nelle codifiche più comuni;
 3. il diff viene dalla gabbia, quindi non si estrae niente: un repo nudo usa-e-getta, con gli oggetti
    di `~/Gas` in prestito, lo applica solo all'indice. Nessun file, collegamento, hook o filtro;
 4. il diff ricalcolato dev'essere uguale byte per byte: la PR è quello che l'operatore ha letto;
@@ -137,9 +137,10 @@ def _leggi(root: Path, ident: str, impronta: str) -> Tuple[Dict[str, Any], bytes
     vera = hashlib.sha256(pezzi[1]).hexdigest()
     if vera != scheda["impronta"] or vera[:lavoro.IMPRONTA_CORTA] != impronta:
         raise ValueError("le modifiche non sono più quelle che ti ho mandato")
-    esclusi = scheda.setdefault("esclusi", 0)            # le schede di prima della #570 non ce l'hanno
+    # Una scheda di prima della #570 non dice se la raccolta era intera: vale come rovinata (S-2 di M1 sulla #570).
+    esclusi = scheda.get("esclusi")
     if (not re.fullmatch(r"[0-9a-f]{40}", scheda["commit"]) or type(scheda["quando"]) is not int
-            or type(esclusi) is not int or esclusi < 0):
+            or type(scheda.get("incompleto")) is not bool or type(esclusi) is not int or esclusi < 0):
         raise ValueError("la scheda di questo lavoro è rovinata")
     return scheda, pezzi[1]
 
@@ -231,7 +232,8 @@ def _testo(ident: str, scheda: Dict[str, Any], file: List[str], note: Dict[str, 
              f"- parte da: {scheda['commit']}", f"- impronta del diff (sha256): `{scheda['impronta']}`",
              f"- file cambiati: {len(file)}"]
     if scheda.get("esclusi"):                # S-3 del secondo passaggio di M1 sulla #567
-        righe.append(f"- **file nuovi che `.gitignore` esclude, e che qui non ci sono**: {scheda['esclusi']}")
+        righe.append(f"- **file nuovi che `.gitignore` esclude, e che qui non ci sono**: {scheda['esclusi']} (cache e "
+                     "ambienti Python non contati)")
     if note:
         righe += ["", f"File da guardare per primi ({len(note)}):",
                   *(f"- `{_nome(f)[:200]}` ({perche})" for f, perche in list(note.items())[:NOTE_MAX])]
@@ -267,7 +269,7 @@ def proponi(root: Path, ident: str, impronta: str, token: Path = TOKEN,
         if segreto is None:
             return False, f"PR non aperta: {motivo}."
         scheda, diff = _leggi(Path(root).resolve(), ident, impronta)
-        if motivo := perche_no(diff, bool(scheda.get("incompleto"))):
+        if motivo := perche_no(diff, scheda["incompleto"]):
             return False, f"PR non aperta: {motivo}. La prepara un agente, a mano."
         claude, motivo = lavoro.leggi_token(token_claude)
         if claude is None and os.path.lexists(token_claude):     # c'è ma non si legge: non lo si può cercare

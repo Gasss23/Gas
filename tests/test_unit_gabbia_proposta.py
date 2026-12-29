@@ -220,13 +220,15 @@ def test_titolo_con_nomi_strani_o_lunghi(gh):
     assert titolo.startswith("Gas: ?tutti ?x???1lll") and len(titolo) == proposta.TITOLO_MAX
 
 
-def test_scheda_di_prima_senza_i_file_esclusi(gh):
+@pytest.mark.parametrize("campo", ["esclusi", "incompleto"])
+def test_scheda_di_prima_della_570(gh, campo):
+    """Non dice se la raccolta era intera: vale come rovinata (S-2 di M1 sulla #570)."""
     gh.salva(_cambia, esclusi=2)
     f = gh.cartella / f"{ID}.json"
     scheda = json.loads(f.read_text(encoding="utf-8"))
-    assert scheda.pop("esclusi") == 2
+    del scheda[campo]
     f.write_text(json.dumps(scheda), encoding="utf-8")
-    assert gh.proponi()[0] and "gitignore" not in gh.chiamate[-1][3]["body"]
+    assert "rovinata" in gh.proponi()[1] and gh.chiamate == []
 
 
 def test_raccolta_incompleta_non_si_propone(gh):
@@ -253,7 +255,7 @@ def test_rifarlo_e_innocuo(gh):
     ok, testo = gh.proponi()
     assert ok and "/pull/78\n" in testo and _git(gh.fork, "rev-parse", f"gas/{ID}") == prima
     # S-3 del secondo passaggio di M1 sulla #567: quello che nella PR non c'è, si dice
-    assert "- **file nuovi che `.gitignore` esclude, e che qui non ci sono**: 3\n" in gh.chiamate[-2][3]["body"]
+    assert "- **file nuovi che `.gitignore` esclude, e che qui non ci sono**: 3 (cache e ambienti Python non contati)\n" in gh.chiamate[-2][3]["body"]
 
 
 @pytest.mark.parametrize("percorso, risposta, motivo", [
@@ -389,7 +391,8 @@ def test_scheda_rovinata(gh, scheda):
 
 
 @pytest.mark.parametrize("campo", [{"commit": "--output=x"}, {"commit": "HEAD"}, {"quando": "1\nx"}, {"quando": 1.5}, {"quando": True},
-                                   {"esclusi": "3"}, {"esclusi": -1}, {"esclusi": True}, {"esclusi": None}])
+                                   {"esclusi": "3"}, {"esclusi": -1}, {"esclusi": True}, {"esclusi": None},
+                                   {"incompleto": None}, {"incompleto": 0}, {"incompleto": "false"}, {"incompleto": []}])
 def test_scheda_con_valori_strani(gh, campo):
     gh.salva(_cambia)
     f = gh.cartella / f"{ID}.json"
