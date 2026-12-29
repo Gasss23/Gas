@@ -829,7 +829,8 @@ def _innocuo(dati: bytes, nascosto: bytes) -> str:
 def _salva_diff(esito: Esito, percorso: Path, diff: bytes, commit: str) -> None:
     """Il diff e la sua scheda: quello che serve per farne una PR uguale a ciò che l'operatore ha letto."""
     esito.impronta = hashlib.sha256(diff).hexdigest()
-    scheda = {"impronta": esito.impronta, "commit": commit, "incompleto": esito.incompleto, "quando": int(time.time())}
+    scheda = {"impronta": esito.impronta, "commit": commit, "incompleto": esito.incompleto, "esclusi": esito.esclusi,
+              "quando": int(time.time())}
     for dove, dati in ((percorso, diff), (percorso.with_suffix(".json"), json.dumps(scheda).encode("utf-8"))):
         fd = os.open(dove, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
         with os.fdopen(fd, "wb") as f:

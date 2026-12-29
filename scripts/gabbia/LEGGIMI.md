@@ -111,7 +111,9 @@ istruzioni per gli agenti, i report dove stanno regole e decisioni).
 
 Se il messaggio dice «da controllare», git non ha letto bene tutta la copia e nelle modifiche può mancare
 qualcosa: in fondo c'è scritto di cosa si è lamentato. Può essere un avviso innocuo (un `.gitattributes`
-scritto male) o una cartella che non si apre.
+scritto male) o una cartella che non si apre. Da queste modifiche Gas non fa una pull request: la prepara un
+agente, a mano. I file nuovi che `.gitignore` esclude invece non fermano niente: Gas ne dice il numero, qui e
+nella PR.
 
 Se c'è l'account GitHub di Gas, dopo le modifiche arriva anche il comando per farne una pull request
 (`/proponi_…`, basta toccarlo; dal terminale `python3 gas.py proponi g-… <impronta>`, con l'impronta scritta
