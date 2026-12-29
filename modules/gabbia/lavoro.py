@@ -255,17 +255,22 @@ def blocca(root: Path) -> Tuple[bool, str]:
     """`/blocca`: lo STOP resta finché l'operatore non sblocca. Il kill parte subito, anche se il
     processo che segue il lavoro è morto: fermare vince sul turno. (riuscito, risposta). Mai eccezioni."""
     messo = _metti_segno(root, STOP)
-    _metti_segno(root, BLOCCATO)  # così un /sblocca mandato subito dopo non salva il lavoro in corso, né le
-    _metti_segno(root, FERMA)     # sue modifiche (V-1 del bot su 42b5072a)
+    segnato = _metti_segno(root, BLOCCATO)   # così un /sblocca mandato subito dopo non salva il lavoro in
+    _metti_segno(root, FERMA)                # corso, né le sue modifiche (V-1 del bot su 42b5072a)
     ucciso = _uccidi()
     if not messo:
         return False, ("⚠️ Non riesco a scrivere lo STOP: un lavoro nuovo potrebbe partire. Controlla "
                        f"la cartella {CARTELLA} in {root}.")
+    if ucciso and segnato:
+        return True, "Gabbia bloccata: fermato quello che girava, non parte più niente. /sblocca per riaprire."
+    testo = "Gabbia bloccata: non parte più niente."
     if not ucciso:
-        return False, ("Gabbia bloccata: non parte più niente. ⚠️ Non ho potuto uccidere i processi "
-                       "nella gabbia (comando rifiutato o gabbia non installata). Un lavoro in corso si "
-                       "ferma da sé fra poco; se qualcosa continua, riavvia il Mac.")
-    return True, "Gabbia bloccata: fermato quello che girava, non parte più niente. /sblocca per riaprire."
+        testo += (" ⚠️ Non ho potuto uccidere i processi nella gabbia (comando rifiutato o gabbia non installata). "
+                  "Un lavoro in corso si ferma da sé fra poco; se qualcosa continua, riavvia il Mac.")
+    if not segnato:                          # S-3 di M1 sulla #570
+        testo += (" ⚠️ Non riesco a segnare il lavoro in corso: aspetta che ti risponda prima di /sblocca, o le sue "
+                  "modifiche potrebbero restare salvate.")
+    return False, testo
 
 
 def sblocca(root: Path) -> Tuple[bool, str]:
@@ -273,6 +278,12 @@ def sblocca(root: Path) -> Tuple[bool, str]:
         (Path(root) / CARTELLA / STOP).unlink(missing_ok=True)
     except OSError:
         return False, "Non riesco a togliere lo STOP: la gabbia resta bloccata."
+    # S-4 di M1 sulla #570: se l'ora del Mac è tornata indietro, un segno «di domani» fermerebbe ogni lavoro nuovo
+    # fino a domani. Si riporta a adesso, ma non con un lavoro che si sta chiudendo: per lui /blocca vale (R-1153G-1).
+    futuri = [nome for nome in (BLOCCATO, FERMA) if _segno(root, nome, dopo=time.time() + 1)]
+    if futuri and (in_corso(root) or not all([_metti_segno(root, nome) for nome in futuri])):
+        return False, ("Lo STOP è tolto, ma l'ora del Mac è cambiata e i lavori nuovi restano fermi: rimanda /sblocca "
+                       "fra un minuto, quando il lavoro in corso ha finito.")
     return True, "Gabbia sbloccata: i lavori possono ripartire."
 
 
@@ -603,7 +614,8 @@ def _togli_vecchi(cartella: Path, madre: Path) -> List[str]:
             if not tolta:
                 rimaste.append(str(copia))
         for diario in cartella.glob("g-*.jsonl"):
-            if diario.lstat().st_mtime < time.time() - GIORNI_DIARIO * 86400:
+            # il diario di una copia che non si è potuta togliere serve ancora a `_interrotti` (V-3 del bot sulla #570)
+            if diario.lstat().st_mtime < time.time() - GIORNI_DIARIO * 86400 and not (madre / diario.stem).exists():
                 diario.unlink()
     except OSError:
         pass
@@ -700,11 +712,15 @@ def _esegui(root: Path, compito: str, modello: str, tetto_superato: Callable[[],
         return esito
     finally:
         proxy.elenco = frozenset()
-        if copia is not None and not _svuota(copia, madre):
+        # Il kill di /blocca può arrivare quando si sta già svuotando la copia: si riprova (R-1149G-1).
+        if copia is not None and not (_svuota(copia, madre) or bloccato() and _svuota(copia, madre)):
             rimaste.append(str(copia))
         esito.copie_rimaste, esito.interrotti = rimaste, interrotti
         _uccidi()
         proxy.ferma()
+        if esito.diff is not None and bloccato():    # /blocca a modifiche già raccolte (S-1 di M1 sulla #570)
+            _butta_diff(esito)
+            esito.ok, esito.motivo = False, arresto() or esito.motivo
 
 
 def _poco_disco(madre: Path, minimo: int) -> Optional[str]:
@@ -841,6 +857,19 @@ def _salva_diff(esito: Esito, percorso: Path, diff: bytes, commit: str) -> None:
     esito.file.sort(key=lambda f: f not in esito.note)       # quelli da guardare per primi, mai fra gli «altri»
     esito.invisibili = ha_invisibili(diff)
     esito.binari = len(re.findall(rb"^GIT binary patch$", diff, re.M))
+
+
+def _butta_diff(esito: Esito) -> None:
+    """Toglie le modifiche salvate e la loro scheda: l'esito torna quello di un lavoro bloccato prima."""
+    assert esito.diff is not None
+    for f in (esito.diff.with_suffix(".json"), esito.diff):       # prima la scheda: senza, non si può proporre
+        try:
+            f.unlink(missing_ok=True)
+        except OSError:
+            log.warning("gabbia: %s non tolto dopo /blocca", f.name)
+    vuoto = Esito(False, "")
+    for campo in ("diff", "impronta", "file", "note", "invisibili", "binari", "incompleto", "lamentela", "esclusi", "quali_esclusi"):
+        setattr(esito, campo, getattr(vuoto, campo))
 
 
 # Righe aggiunte con caratteri che non si vedono o che spostano il testo (comandi, bidi, larghezza zero,
@@ -1028,8 +1057,9 @@ def lancia_gas(root: Path, argomenti: List[str], ingresso: bytes = b"") -> None:
         codice = p.wait()
         if codice:
             log.warning("gabbia: `gas.py %s` è uscito con codice %s%s", argomenti[0], codice,
-                        " (di solito: non riuscito, e l'operatore lo sa già)" if codice == 1 else "")
-    threading.Thread(target=aspetta, daemon=True).start()
+                        " (di solito: non riuscito, e l'operatore lo sa già; ma anche un errore all'avvio esce così)"
+                        if codice == 1 else "")
+    threading.Thread(target=aspetta, name="gabbia-lancio", daemon=True).start()
     assert p.stdin is not None
     with p.stdin:
         p.stdin.write(ingresso)

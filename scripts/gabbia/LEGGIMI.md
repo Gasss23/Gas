@@ -163,7 +163,8 @@ Claude, vengono scartate; se superano 5 MB si perdono, e Gas lo dice. Il token Ã
 codificato o spezzato apposta passa, e lo ferma solo chi legge (prima di una PR Gas cerca anche le codifiche
 comuni). I file nuovi esclusi da `.gitignore` non sono fra le modifiche: Gas dice quanti sono e i primi nomi,
 senza contare le cartelle delle cache e degli ambienti Python (`venv`, `__pycache__`, `.*_cache`,
-`*.egg-info`). Il diario di un lavoro (`<id>.jsonl`) si cancella dopo sette giorni; le modifiche restano.
+`*.egg-info`). Il diario di un lavoro (`<id>.jsonl`) si cancella dopo sette giorni, salvo quello di
+una copia che non si Ã¨ potuta togliere; le modifiche restano.
 
 ## Dopo un `git pull` che cambia `scripts/gabbia/gabbia.sb` o `scripts/gabbia/lancia.sh`
 

@@ -772,6 +772,62 @@ def test_blocca_a_raccolta_partita_poi_sblocca(mondo, monkeypatch, kill):
     assert not e.ok and e.diff is None and e.motivo.startswith("bloccato dall'operatore") and time.monotonic() - inizio < 8
 
 
+@pytest.mark.parametrize("momento", ["_salva_diff", "_svuota", "_uccidi"])
+def test_blocca_a_modifiche_gia_salvate(mondo, monkeypatch, momento):
+    """S-1 di M1 sulla #570: fino all'ultimo il lavoro è in corso, e /blocca non lascia niente da proporre."""
+    vero, fatto, salvate = getattr(lavoro, momento), [], []
+    cartella = mondo.root / lavoro.CARTELLA
+
+    def poi_blocca(*a):
+        esito = vero(*a)
+        if not fatto and list(cartella.glob("g-*.json")):
+            fatto.append(1)
+            salvate.extend(cartella.glob("g-*.diff"))
+            lavoro.blocca(mondo.root)
+            assert lavoro.sblocca(mondo.root)[0]
+        return esito
+    monkeypatch.setattr(lavoro, momento, poi_blocca)
+    prima = "git add -A --ignore-errors"                         # raccolta incompleta, e un file escluso (R-1153G-3)
+    with monkeypatch.context() as m:
+        m.setattr(lavoro, "RACCOGLI", lavoro.RACCOGLI.replace(prima, "{ echo 'warning: x' >&2; " + prima + "; }"))
+        e, _ = mondo.corri("echo meta > b.py; echo '*.log' > .gitignore; echo x > nascosto.log; fine ok\n")
+    assert salvate and not e.ok and e.motivo == "bloccato dall'operatore" and e.diff is None
+    assert e == lavoro.Esito(False, e.motivo, e.ident, e.risposta, e.costo)      # delle modifiche non resta niente
+    assert not list(cartella.glob("g-*.diff")) and not list(cartella.glob("g-*.json")) and "Modifiche" not in lavoro.racconta(e)
+    assert mondo.corri("echo dopo > b.py; fine ok\n")[0].diff.exists()
+
+
+def test_kill_di_blocca_durante_la_pulizia(mondo, monkeypatch):
+    """R-1149G-1: il kill arriva quando il lavoro, visto lo STOP, sta già svuotando la copia."""
+    partita, vera, pulizie = mondo.madre.parent / "pulizia", lavoro._nella_gabbia, []
+    monkeypatch.setattr(lavoro, "SVUOTA", f"[ -e '{partita}' ] || {{ : > '{partita}'; sleep 30; }}; " + lavoro.SVUOTA)
+
+    def kill_in_ritardo():
+        while not partita.exists():
+            time.sleep(0.01)
+        lavoro._uccidi()
+
+    def nella_gabbia(copia, madre, argv, *a):
+        pulizie.append(argv[2] == lavoro.SVUOTA)
+        return vera(copia, madre, argv, *a)
+    monkeypatch.setattr(lavoro, "_nella_gabbia", nella_gabbia)
+    _fra(0.8, lambda: lavoro._metti_segno(mondo.root, lavoro.STOP))
+    _fra(0, kill_in_ritardo)
+    inizio = time.monotonic()
+    e, _ = mondo.corri("while true; do usa m1 1; sleep 0.1; done\n")
+    assert e.motivo.startswith("bloccato") and pulizie == [True, True] and time.monotonic() - inizio < 15
+    assert e.copie_rimaste == [] and list(mondo.madre.iterdir()) == []
+
+
+def test_pulizia_non_riuscita_una_volta_sola(mondo, monkeypatch):
+    """Senza /blocca non c'è un kill in ritardo: riprovare farebbe solo aspettare due volte."""
+    pulizie, vera = [], lavoro._nella_gabbia
+    monkeypatch.setattr(lavoro, "SVUOTA", "exit 1")
+    monkeypatch.setattr(lavoro, "_nella_gabbia", lambda *a: pulizie.append(a[2][2]) or vera(*a))
+    e, _ = mondo.corri("fine ok\n")
+    assert e.ok and len(e.copie_rimaste) == 1 and pulizie.count("exit 1") == 1
+
+
 def test_blocca_appena_claude_finisce(mondo, monkeypatch):
     """R-1106G-8: niente «lavoro finito» se le modifiche sono andate perse con /blocca."""
     vero = lavoro._segui
@@ -1157,6 +1213,23 @@ def test_copie_di_un_lavoro_interrotto_e_diari_vecchi(mondo):
     assert "chmod -R u+rwX" in lavoro.SVUOTA                     # da root la cartella chiusa non ferma find
 
 
+def test_diario_vecchio_di_una_copia_rimasta(mondo, monkeypatch):
+    """V-3 del bot sulla #570: senza il suo diario un lavoro interrotto non risulterebbe più tale."""
+    copia = gabbia.crea_copia_vuota(mondo.madre)
+    (copia / "resto").write_text("x", encoding="utf-8")
+    copia.chmod(0o2770)
+    lavoro._metti_segno(mondo.root, f"{copia.name}.jsonl")
+    diario = mondo.root / lavoro.CARTELLA / f"{copia.name}.jsonl"
+    antico = time.time() - (lavoro.GIORNI_DIARIO + 1) * 86400
+    os.utime(diario, (antico, antico))
+    with monkeypatch.context() as m:
+        m.setattr(lavoro, "SVUOTA", "exit 1")
+        e, _ = mondo.corri("fine ok\n")
+    assert str(copia) in e.copie_rimaste and diario.exists() and lavoro._interrotti(mondo.root, mondo.madre) == [copia.name]
+    assert mondo.corri("fine ok\n")[0].ok and not copia.exists()     # tolta la copia, se ne va anche lui
+    assert not diario.exists()
+
+
 def test_copia_interrotta_durante_la_preparazione(mondo, monkeypatch):
     """R-1106G-5: una copia mai aperta al gruppo la toglie il kernel: l'utente separato non ci entra."""
     chiusa, aperta = gabbia.crea_copia_vuota(mondo.madre), gabbia.crea_copia_vuota(mondo.madre)
@@ -1188,6 +1261,41 @@ def test_blocca_e_sblocca(mondo, monkeypatch):
     assert "bloccata" in lavoro.avvia(mondo.root, "x", 7)        # /lavora non lancia niente
     assert lavoro.sblocca(mondo.root)[0] and not lavoro._segno(mondo.root, lavoro.STOP)
     assert lavoro.sblocca(mondo.root)[0]
+
+
+def test_blocca_dice_se_non_segna_il_lavoro(tmp_path, monkeypatch):
+    """S-3 di M1 sulla #570: senza il segno un /sblocca immediato lascerebbe salvare il lavoro in corso."""
+    monkeypatch.setattr(lavoro, "_uccidi", lambda: True)
+    (tmp_path / lavoro.CARTELLA).mkdir()
+    (tmp_path / lavoro.CARTELLA / lavoro.BLOCCATO).symlink_to(tmp_path / "altrove")
+    ok, testo = lavoro.blocca(tmp_path)
+    assert not ok and "bloccata" in testo and "prima di /sblocca" in testo and not (tmp_path / "altrove").exists()
+    assert "uccidere" not in testo
+    monkeypatch.setattr(lavoro, "_uccidi", lambda: False)        # R-1153G-2: se non riescono tutte e due, le dice tutte e due
+    ok, testo = lavoro.blocca(tmp_path)
+    assert not ok and "prima di /sblocca" in testo and "Non ho potuto uccidere" in testo
+    assert lavoro._segno(tmp_path, lavoro.STOP)
+
+
+@pytest.mark.parametrize("nome", [lavoro.BLOCCATO, lavoro.FERMA])
+def test_ora_del_mac_tornata_indietro(mondo, nome):
+    """S-4 di M1 sulla #570: un segno con la data di domani non ferma i lavori fino a domani, dopo /sblocca."""
+    segno = mondo.root / lavoro.CARTELLA / nome
+    lavoro._metti_segno(mondo.root, nome)
+    prima = segno.stat().st_mtime_ns
+    assert lavoro.sblocca(mondo.root)[0] and segno.stat().st_mtime_ns == prima       # uno normale resta com'è
+    os.utime(segno, (time.time() + 86400,) * 2)
+    assert mondo.corri("fine ok\n")[0].ok is False
+    fd = lavoro._prendi_lucchetto(mondo.root)                     # R-1153G-1: un lavoro si sta chiudendo, il segno è suo
+    ok, testo = lavoro.sblocca(mondo.root)
+    assert not ok and "rimanda /sblocca" in testo and segno.stat().st_mtime > time.time() + 80000
+    os.close(fd)
+    assert lavoro.sblocca(mondo.root)[0] and segno.stat().st_mtime <= time.time()
+    assert mondo.corri("fine ok\n")[0].ok
+    segno.unlink()
+    segno.mkdir()                                                # R-1153G-2: non si può riscrivere, e lo dice
+    os.utime(segno, (time.time() + 86400,) * 2)
+    assert not lavoro.sblocca(mondo.root)[0]
 
 
 def test_blocca_uccide_anche_se_lo_stop_non_si_scrive(tmp_path, monkeypatch):
@@ -1240,12 +1348,11 @@ def test_processo_morto_senza_avvisare(tmp_path, monkeypatch, caplog, codice, de
     monkeypatch.setattr(gabbia, "RADICE", tmp_path)
     (tmp_path / "gas.py").write_text(f"import os, sys\nsys.stdin.read()\nos._exit({codice}) if {codice} >= 0 else os.kill(os.getpid(), 9)\n",
                                      encoding="utf-8")
-    prima = threading.active_count()
     lavoro.lancia_gas(tmp_path, ["proponi", "g-1"], b"x")
-    for _ in range(200):
-        if threading.active_count() <= prima:
-            break
-        time.sleep(0.05)
+    for t in threading.enumerate():                              # il filo preciso, non il loro numero (V-1 del bot sulla #570)
+        if t.name == "gabbia-lancio":
+            t.join(20)
+            assert not t.is_alive()
     assert (f"`gas.py proponi` è uscito con codice {codice}" in caplog.text) is detto and "g-1" not in caplog.text
     assert ("lo sa già" in caplog.text) is (codice == 1)         # R-1145G-3: 1 è anche un lavoro non riuscito
 
