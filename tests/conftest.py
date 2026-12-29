@@ -62,6 +62,19 @@ def _crm_vero_isolato(monkeypatch, _radice_repo_finta):
 
 
 @_pytest.fixture(autouse=True)
+def _gabbia_vera_isolata(monkeypatch, _radice_repo_finta):
+    """R-1111G-2 e R-1121G-2: /ferma, /coda e «a che punto sei?» guardano la cartella dei lavori
+    della gabbia nel repo. Sul Mac, con un lavoro vero in corso, le suite lanciate in ~/Gas non
+    devono né vederlo né fermarlo. Isola solo quella cartella: un test che arrivasse a `lavoro._uccidi`
+    o alla cartella madre vera li deve sostituire da sé (V-2 del bot su 25a12345)."""
+    try:
+        from modules.gabbia import lavoro
+    except ImportError:  # suite lanciata senza la cartella di Gas nel percorso
+        return
+    monkeypatch.setattr(lavoro, "RADICE", _radice_repo_finta)
+
+
+@_pytest.fixture(autouse=True)
 def _avvisi_rete_del_bot_isolati(monkeypatch):
     """Bot su 35314194 (#474) V-2: `_avvisi_rete` del bot Telegram è globale e prima lo
     azzerava solo la fixture `rete`, quindi un test che lascia avvisi ricordati poteva tacere

@@ -3796,6 +3796,26 @@ def test_ripresa_non_partita_mette_in_pausa(tmp_path, dalla_fila, monkeypatch):
     assert sf._in_pausa(tmp_path) and dalla_fila == []
 
 
+def test_lavoro_nella_gabbia_nelle_risposte(tmp_path, monkeypatch, dalla_fila):
+    """R-1121G-2: con un lavoro nella gabbia in corso /coda e «a che punto sei?» lo dicono."""
+    from modules.gabbia import lavoro
+    monkeypatch.setattr(lavoro, "RADICE", tmp_path / "gas")
+    assert "gabbia" not in sf.elenco_coda(tmp_path) + sf.avanzamento(tmp_path)
+    fd = lavoro._prendi_lucchetto(lavoro.RADICE)
+    try:
+        for titoli in (True, False):
+            righe = sf.elenco_coda(tmp_path, titoli=titoli).split("\n")
+            assert righe[0] == "Nella gabbia c'è un lavoro in corso sul codice di Gas (/ferma lo ferma)."
+            assert righe[1:] == ["Nessun compito in sottofondo in corso.", "Coda vuota."]
+        assert sf.avanzamento(tmp_path).startswith(
+            "C'è un lavoro in corso sul mio codice, nella gabbia. Nessun altro compito in corso.")
+    finally:
+        os.close(fd)
+    assert "gabbia" not in sf.elenco_coda(tmp_path) + sf.avanzamento(tmp_path)
+    monkeypatch.setattr(lavoro, "in_corso", lambda root: 1 / 0)      # §9: la risposta esce lo stesso
+    assert "Coda vuota." in sf.elenco_coda(tmp_path)
+
+
 def test_elenco_coda_senza_titoli(tmp_path, dalla_fila):
     sf.accoda(tmp_path, "segreto in corso")
     sf.metti_in_fila(tmp_path, "segreto in fila")

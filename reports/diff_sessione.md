@@ -1,11 +1,17 @@
-# Diff di sessione — 2026-12-29 — permesso Accessibilità e prova OK (chat CRM, PR #569)
+# Diff di sessione — 2026-12-29 — comandi sul Mac, fetta 6 (PR #567)
 
-File toccati (`git diff --stat 175aea01..HEAD`, base = main col merge della #568):
+File toccati da questa fetta (il ramo contiene anche la #564, su cui è costruita):
 
-- `reports/stato_progetto.md`: condizione (4) dell'invio FATTA (permesso Accessibilità a «Claude», prova a invio spento OK); riga del 29-12 in «Fatti sul Mac»; intestazione.
-- `reports/crm/decisioni.md`: decisione 46, resta solo l'accensione dell'invio.
-- `reports/ultimo_report.md`: decisioni ed esito aggiornati.
-- `reports/handoff.md`: dossier di questa sessione.
-- `reports/diff_sessione.md`: questo file.
+- `modules/gabbia/__init__.py`: la sonda prova `::1`, socket Unix, indirizzo IP, altra porta e nome scambiato nel tunnel, e conta solo il «non connesso» di `curl`; dice chi cercare se la porta è occupata; nomina i resti da togliere a mano.
+- `modules/gabbia/lavoro.py`: `ferma` prende il turno prima di uccidere; altri caratteri e spazi che non si vedono; report con regole e decisioni fra i file da guardare.
+- `modules/gabbia/proposta.py`: `perche_no`, un solo criterio per Gas e per `proponi`; rifiutati i file sciolti e i pacchetti in `scripts/`; `avvia`, la PR in un processo a parte, una alla volta.
+- `modules/telegram/bot.py`: un `/proponi` scritto a metà riceve l'uso.
+- `gas.py`: `proponi` con `--chi` manda l'esito in privato; al posto di un comando che sarebbe rifiutato, il perché.
+- `modules/web/proxy.py`: limite sul messaggio TLS ripetuto, solo testo.
+- `scripts/gabbia/LEGGIMI.md`: cosa prova la sonda, cosa non si propone, porta occupata.
+- `tests/test_unit_gabbia.py`, `tests/test_unit_gabbia_lavoro.py`, `tests/test_unit_gabbia_proposta.py`, `tests/conftest.py`: test.
+- `reports/stato_progetto.md`: stato della fetta e giri sulla #564.
+- `.claude/agents/memoria_revisore.md`: righe delle review della fetta.
+- `reports/ultimo_report.md`, `reports/handoff.md`, `reports/diff_sessione.md`: report di fine task.
 
-Nessun file del perimetro di review. Questo file si riscrive a ogni sessione; la storia completa sta in git.
+Nota: questo file si riscrive a ogni sessione; la storia completa sta in git.

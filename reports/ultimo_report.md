@@ -1,43 +1,41 @@
-# Ultimo report — 2026-12-26/29 — «resa dei testi» del CRM (#563), prova dell'invio sul Mac, condizioni dell'invio fatte (chat CRM)
+# Ultimo report — 2026-12-29 — comandi sul Mac, fetta 6: sonda e note basse, con dentro le fette 3, 4 e 5 (PR #567)
 
 ## DECISIONI UMANE RICHIESTE
 
-1. **Merge della PR #569** (solo documenti): la chat CRM la mergia da sola se bot e CI sono verdi con al massimo note BASSE (CLAUDE.md §10).
-2. **Accendere l'invio automatico** (`GAS_CRM_WHATSAPP_AUTO=1`) con una prova vera solo al numero dell'operatore: condizioni (1)-(4) fatte.
-3. **`--attendi`** (parere: per ora no), **idea 2** (parere: sì, da costruire subito), **confronto dei testi** (parere: testo 3 contro testo 1): sì o no dell'operatore.
-4. Dati per il CRM e cifre CPA di Equiti e TMGM: quando l'operatore li ha.
+1. Merge della PR #567 (https://github.com/Gasss23/Gas/pull/567): **basta questo**. Il ramo contiene per intero #561, #562 e #564 ed è allineato a main (con #568 e #569): GitHub segna mergiate anche quelle. La #564 da sola ora ha conflitti con main e non va riallineata. È una fetta di sicurezza e tocca `scripts/` e `.github/`: `verifica-bot` sarà neutral, quindi il merge lo decide l'operatore (CLAUDE.md §10). Prima servono, su questa testa: CI, bot e verifica esterna; il controllo di M1 che la sua MEDIA sulla #564 (S-1, https://github.com/Gasss23/Gas/pull/564#issuecomment-8165894581) è chiusa; la prova della sonda sul Mac («Da fare sul Mac» nello stato), che non installa niente e non tocca `~/Gas`.
+2. PR a parte sulla macchina di controllo, da assegnare (M1): `python3 -I -c` al posto di `python3 -c` in `.claude/hooks/promemoria_end.sh` e `.claude/hooks/review_gate.sh`. Oggi un ramo con una cartella `json/` nella radice fa girare il suo codice al primo hook. Raccomandazione: sì, prima di riprendere PR di altri.
+3. Account GitHub di Gas, solo se si vuole usare `/proponi`: secondo account, fork e token classico col solo `public_repo` (passi in `scripts/gabbia/LEGGIMI.md`). Senza, il resto funziona e il comando non viene proposto.
+4. Regola di merge per il codice di Gas (§8 della proposta): quando un agente riprende una PR di Gas, il merge resta all'operatore anche col verdetto pulito. Raccomandazione: sì.
+5. PR aperte da Gas da solo, di notte: non costruite, scelta a parte dopo le prime PR chieste a mano.
 
 ## Esito
 
-- **29-12, dopo il permesso**: l'operatore ha attivato «Claude» in Accessibilità; `invio-prova` a invio spento → «Permesso «Accessibilità»: OK»; l'operatore ha visto il testo di prova nella sua chat. Condizione (4) FATTA (PR #569); #568 mergiata (175aea01): `FATTA`.
-- **29-12**: controllo dell'esperto sulla frase del testo 3 e backup di WhatsApp sull'iPhone fatti, detti dall'operatore («gia fatto, segnala come fatto»): decisione 46 e condizioni (2)-(3) dell'invio segnate FATTE nello stato. Pannello Accessibilità aperto sul Mac dalla chat CRM (l'app è «Claude», controllato dalla catena dei processi). #565 di M1 e #566 in «Su main»; bot sulla #566 su 3ee16998: V-1 BASSA corretta, due COSMETICHE sull'handoff come note; «Fatti sul Mac» di nuovo in ordine (V-2 del bot sulla #565): `FATTA`.
-- **#558 mergiata** (8d0f7764) col «mergia se verde» dell'operatore (27-12): `unit-suite` e `handoff-check` success, `verifica-bot` neutral (tocca CLAUDE.md), nessun conflitto, token non admin. Prima del merge main era cambiato tre volte (#542 e #555, #544, #556 di altre chat): tre merge di main nel ramo, conflitti solo nei report, review di merge #1104-#1106-CRM: `FATTA`.
-- **Resa dei testi** (decisione 44, idea accettata dall'operatore il 26-12: «ci può stare»): nuovo modulo `modules/crm/resa.py` e comando `python -m modules.crm testi-resa`. Per ogni testo: messaggi segnati come inviati (anche quelli aperti dalla scheda o con esito incerto dell'invio automatico), sì, no, silenzi e in attesa; con almeno 10 esiti la percentuale di sì su risposte e silenzi con «N sì su M», «ancora molto incerta» sotto 30. Avviso nell'uscita: i testi vanno a gruppi diversi di clienti, quindi le percentuali non dicono quale testo è migliore. I testi senza modello (riscritti o corretti, o nati prima della colonna) vanno in una riga a parte. Nell'uscita solo nomi dei testi e conteggi, nessun dato di cliente. Sola lettura, zero token: `FATTA`.
-- **Note del bot sulla #558 su cbe3b873** (pullrequestreview-6518678143): V-1 BASSA (prossimo passo 8 dello stato diceva «accettazione del rischio non ancora data»): corretta; V-2 COSMETICA (date ferme al 26-12): corretta: `FATTA`.
-- **Mac**: nessun pull (la #558 è solo documenti; la resa arriva sul Mac dopo il merge di questa PR). Il Mac è a f02bf36f (pull di un'altra chat il 27-12 alle 00:32 UTC): `FATTA` (solo lettura del reflog).
+- **Bot (https://github.com/Gasss23/Gas/pull/567#pullrequestreview-6538522605) e verifica esterna (https://github.com/Gasss23/Gas/pull/567#issuecomment-8170422405) su 76fd40d6: APPROVATO CON RISERVE**, nessuna ALTA o MEDIA: `CHIUSE` in 663bf546.
+  - Bot V-1 e verifica esterna V-2, BASSE: `/proponi_…` prepara la PR in un processo a parte e l'esito arriva in privato; prima il bot Telegram non leggeva altri messaggi, `/blocca` compreso.
+  - Verifica esterna V-1 BASSA: un pacchetto in una cartella di `scripts/`, che prenderebbe il posto di uno script di controllo, non si propone.
+  - Verifica esterna V-3 e V-4 e bot V-2, COSMETICHE: disco pieno alla copia di prova, caratteri ad uso privato, un nome pubblico e una riga lunga.
+- **Secondo passaggio di M1 sulla #567 su 9dd6ff71, APPROVATO CON RISERVE** (https://github.com/Gasss23/Gas/pull/567#issuecomment-8169162289), solo note basse: `CHIUSE` in c8d957a6. S-1 BASSA: la sonda prova anche `::1`. S-2 BASSA: conta come diniego solo l'uscita di `curl` per «non connesso», con un controllo positivo, e il messaggio dice cosa è successo. S-3 COSMETICA: solo gli errori del computer danno «non provata».
+- **Secondo passaggio di M1 sulla #564 su b95d5827** (https://github.com/Gasss23/Gas/pull/564#issuecomment-8165894581), una MEDIA che bloccava il merge: corretta in 79284f04, che è in questo ramo. **M1 deve ancora confermarlo su questa testa**.
+- **La sonda prova di più** (secondo passaggio di M1 sulla #560, https://github.com/Gasss23/Gas/pull/560#issuecomment-8119724444): `FATTA`. S-2: socket Unix nella copia, indirizzo IP, altra porta e un altro nome nel tunnel di un sito permesso. S-3: con la porta occupata il doctor dice come sapere chi la tiene. S-4: limite scritto in `modules/web/proxy.py`. S-6: i file scritti fuori da una gabbia bucata, che solo l'amministratore può togliere, vengono nominati.
+- **S-5 di M1 sulla #560** (cartella madre che è un collegamento, COSMETICA): `DEFERITA — cambia scripts/gabbia/lancia.sh, quindi chiede di reinstallare la gabbia con la password dell'operatore; al prossimo cambio di quel file`.
+- **Bot sulla #564 su 528b5656, APPROVATO CON RISERVE** (https://github.com/Gasss23/Gas/pull/564#pullrequestreview-6537683151): `CHIUSE`. V-1 BASSA: i file sciolti in `scripts/`, la catena di controllo, non si propongono. V-2 BASSA (anche R-1137G-1): i report con regole e decisioni sono fra i file da guardare. V-3 COSMETICA: al posto di un comando che sarebbe rifiutato Gas dice il perché.
+- **Verifica esterna sulla #564 su 528b5656, APPROVATO CON RISERVE** (https://github.com/Gasss23/Gas/pull/564#issuecomment-8167847611), nessuna ALTA o MEDIA: `CHIUSE`. V-1 BASSA: altri caratteri che non si vedono, tabulazioni in mezzo alle righe, fine riga mescolati. V-2 BASSA e V-4 COSMETICA: come V-1, V-2 e V-3 del bot. V-3 COSMETICA: un `/proponi` scritto a metà riceve l'uso. V-5 COSMETICA: commento sul tetto, misura giusta.
+- **Bot sulla #562 su 25a12345** (https://github.com/Gasss23/Gas/pull/562#pullrequestreview-6536709760): `CHIUSE`. V-1 BASSA: `ferma` su un lavoro rimasto senza chi lo segue prende il turno della gabbia prima di uccidere; con un doctor in corso non uccide e lo dice. V-2 COSMETICA: la docstring di `tests/conftest.py` dice cosa isola davvero.
 
-- **Bot e verifica esterna sulla #563 su 023abe3d** (bot NON approvata, pullrequestreview-6518747980; verifica APPROVATO CON RISERVE, https://github.com/Gasss23/Gas/pull/563#issuecomment-8110122537): V-1 MEDIA di entrambi (i testi vanno a gruppi diversi per costruzione: il livello, e quindi il testo, dipende dai «no» e dai silenzi recenti): avviso nell'uscita, nei nomi dei testi, nella guida e nella decisione 44; V-2 BASSA del bot (percentuale secca a 10 esiti): «N sì su M» e «ancora molto incerta» sotto 30 esiti; V-2 BASSA della verifica (messaggi segnati inviati ma forse non partiti): «segnati come inviati» coi due casi; V-3 COSMETICA (superati sempre zero): detto nella docstring; V-4 COSMETICA (modello NULL): etichetta che nomina anche le proposte nate prima della colonna; V-5 COSMETICA (numero #563 nello stato): messo. Frasi «quale testo fa dire sì più spesso» tolte da guida, aiuto del comando e test (R-1107CRM-1). Review #1107-CRM e #1108-CRM: `FATTA`.
+Review:
+- #1138-G (prima versione): APPROVATO CON RISERVE, una bassa e una cosmetica, corrette prima del commit.
+- #1139-G (versione committata): APPROVATO CON RISERVE, una cosmetica (un commento), corretta.
+- #1140-G (il commento): APPROVATO.
+- #1141-G (secondo passaggio di M1, prima versione): APPROVATO CON RISERVE, due cosmetiche, corrette prima del commit.
+- #1142-G (versione committata): APPROVATO.
+- #1143-G (note di bot e verifica esterna, prima versione): APPROVATO CON RISERVE, una bassa e una cosmetica, corrette prima del commit.
+- #1144-G (versione committata): APPROVATO.
 
-- **Secondo giro su 66fce0ae** (bot APPROVATA con riserve, pullrequestreview-6518853007; verifica esterna APPROVATO CON RISERVE, https://github.com/Gasss23/Gas/pull/563#issuecomment-8110659088; nessuna ALTA o MEDIA): V-1 BASSA («sono partiti» in guida e decisione 44): corretta; COSMETICHE («1 superati», «30 punti» esagerato vicino ai 29 esiti, «7 test», R-1108CRM-1 non citata, mutanti vivi) tracciate nello stato: `FATTA`.
+Test:
+- Gabbia: 175 passed, 3 skipped. Lavori: 317 passed, 1 skipped. Proposta: 150 passed.
+- Insieme largo: 3674 passed, 5 skipped. Da utente senza privilegi: 644 passed, 2 skipped. Kernel: 1453 PASS, 0 FAIL.
 
-- **Main (db9f6b12, con #560 e #559) unito nel ramo il 28-12**: conflitti solo nei report (regola 3), codice di main invariato; review di merge #1109-CRM APPROVATO CON RISERVE (R-1109CRM-1/2 BASSE e R-1109CRM-3 COSMETICA, solo stato: Mac a db9f6b12 con la gabbia installata da M1, #564 e #565 tra le aperte, #561/#562 non più in bozza, riga #558 superata): corrette nel fine-task: `FATTA`.
-- **Prova dell'invio sul Mac** (28-12, «vai manda prova»): `invio-prova` a invio spento due volte sul numero dell'operatore e una su un numero finto: WhatsApp aperto col testo, Invio non premuto, nessun messaggio partito; permesso Accessibilità mancante: `FATTA`.
-- **Decisione 45** (confronto alla pari dei testi: sì) scritta in `reports/crm/decisioni.md`: `FATTA`.
+## Anomalie
 
-- **PR #566** (solo documenti, 28-12): stato, bacheca e questo report dopo il merge della #563. Bot su 40f47b3b (pullrequestreview-6537158340, APPROVATA con riserve): V-1 BASSA (frase superata rimasta nella riga della #563), V-2 BASSA (V-2 del bot sulla #563 attribuita a R-1103CRM-1) e V-3 COSMETICA (voce troppo lunga) corrette, voce completa in `reports/stato_storico.md`. Bot su 324bae8a (pullrequestreview-6537280835, APPROVATA con riserve): V-1 BASSA (citare il giro del bot su 5809714f) e V-2 COSMETICA (la voce archiviata non è identica: titolo e frase superata) corrette; main con la #565 di M1 unito nel ramo senza conflitti: `FATTA`.
-- **Dopo il merge della #563** (28-12): pull del Mac a 34125964 e riavvio del CRM (chat CRM, regola 6); `testi-resa` gira sul Mac. Bot su cb6366de: V-1 BASSA (riga dello stato superata) corretta, V-2 BASSA (`_store()` crea un DB vuoto con un percorso sbagliato, come tutti i comandi di lettura) tracciata nello stato: `FATTA`.
-
-## Test
-
-- CRM: 330 passati (321 → 330, 9 sulla resa).
-- Kernel e altre suite: nessun file toccato; li rifà la CI.
-
-## Review
-
-- #1101-CRM, #1102-CRM, #1103-CRM APPROVATO CON RISERVE (verdetti integrali nell'handoff). Corrette R-1101CRM-1/2/3 BASSE, R-1102CRM-1 BASSA e gran parte delle COSMETICHE. Resta R-1103CRM-1 COSMETICA: mutanti vivi sull'ordine delle righe e sul nome del testo 2; `NOMI_TESTI` segue da solo una versione nuova dei testi; se la lettura fallisce a DB aperto esce «Nessun messaggio inviato», come negli altri comandi di lettura.
-- Il diff della resa portato sulla base nuova è identico byte per byte a quello revisionato in #1103-CRM (stesso sha256 del diff staged): i file toccati non sono cambiati su main.
-- #1107-CRM e #1108-CRM sulle correzioni dopo bot e verifica esterna: verdetti integrali nell'handoff. Resta R-1108CRM-1 COSMETICA (mutanti vivi su soglia, gruppi nei nomi e «da decidere»; avvisi estranei di `Regole.da_env()` nel log; caso raro «non partito ma ripristino fallito»).
-
-## Limiti dichiarati
-
-- V-1 BASSA della #557 (prima riga dello script di Invio fuori dal blocco degli errori «sicuri») resta aperta: direzione sicura, da correggere alla prossima fetta sull'invio.
+- main è avanzato con la #568 e la #564 è andata in conflitto: invece di riallineare due PR si porta al verde solo questa, che la contiene. Con la #569 è andata in conflitto anche questa: ogni merge di report su main la ferma e fa rifare CI, bot e verifica esterna.
+- macOS, GitHub vero e Telegram vero non provati da qui.
