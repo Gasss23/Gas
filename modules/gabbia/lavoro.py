@@ -65,6 +65,7 @@ log = logging.getLogger("gas.gabbia.lavoro")
 RADICE = gabbia.RADICE
 CARTELLA = ".gas_gabbia"             # nella cartella di Gas: diario e diff dei lavori (0700)
 STOP = "STOP"                        # in CARTELLA: nessun lavoro parte, quello in corso si ferma
+BLOCCATO = "bloccato"                # in CARTELLA: l'ultimo /blocca; resta anche dopo /sblocca
 FERMA = "ferma"                      # in CARTELLA: ferma i lavori chiesti prima della sua data
 PARTENZA = "partenza"                # in CARTELLA: quando /lavora ha lanciato l'ultimo lavoro
 LUCCHETTO = "lavoro.lock"            # in CARTELLA: lo tiene il processo del lavoro, dall'inizio alla fine
@@ -254,7 +255,8 @@ def blocca(root: Path) -> Tuple[bool, str]:
     """`/blocca`: lo STOP resta finché l'operatore non sblocca. Il kill parte subito, anche se il
     processo che segue il lavoro è morto: fermare vince sul turno. (riuscito, risposta). Mai eccezioni."""
     messo = _metti_segno(root, STOP)
-    _metti_segno(root, FERMA)     # così un /sblocca mandato subito dopo non salva il lavoro in corso
+    _metti_segno(root, BLOCCATO)  # così un /sblocca mandato subito dopo non salva il lavoro in corso, né le
+    _metti_segno(root, FERMA)     # sue modifiche (V-1 del bot su 42b5072a)
     ucciso = _uccidi()
     if not messo:
         return False, ("⚠️ Non riesco a scrivere lo STOP: un lavoro nuovo potrebbe partire. Controlla "
@@ -317,7 +319,8 @@ FINE = b"[fine]\n"                    # ultima riga del diario: il lavoro è arr
 
 def _interrotti(root: Path, madre: Path) -> List[str]:
     """Le copie di lavoro rimaste senza che il loro lavoro sia finito (R-1114G-2: una copia che non si è
-    potuta togliere non vuol dire modifiche perse)."""
+    potuta togliere non vuol dire modifiche perse). Senza diario il lavoro non era mai partito: il diario si
+    apre prima di lanciare claude (V-2 del bot su 42b5072a)."""
     interrotti = []
     try:
         for copia in [p for p in madre.iterdir() if p.name.startswith("g-") and gabbia.copia_valida(p, madre)]:
@@ -325,6 +328,8 @@ def _interrotti(root: Path, madre: Path) -> List[str]:
                 with open(root / CARTELLA / f"{copia.name}.jsonl", "rb") as f:
                     f.seek(-len(FINE), os.SEEK_END)
                     finito = f.read() == FINE
+            except FileNotFoundError:
+                continue
             except OSError:
                 finito = False
             if not finito:
@@ -634,9 +639,13 @@ def esegui(root: Path, compito: str, *, modello: str, tetto_superato: Callable[[
 def _esegui(root: Path, compito: str, modello: str, tetto_superato: Callable[[], bool],
             registra: Callable[[float], bool], chiesto: float, madre: Path,
             sonda: Callable[[], Tuple[bool, str]], token: Path, claude: Optional[Path]) -> Esito:
+    def bloccato() -> bool:
+        """/blocca da quando il lavoro è stato chiesto, anche se intanto è arrivato /sblocca."""
+        return _segno(root, STOP) or _segno(root, BLOCCATO, dopo=chiesto)
+
     def arresto() -> Optional[str]:
-        if _segno(root, STOP):
-            return "bloccato dall'operatore (/sblocca per riaprire)"
+        if bloccato():
+            return "bloccato dall'operatore" + (" (/sblocca per riaprire)" if _segno(root, STOP) else "")
         return "fermato dall'operatore" if _segno(root, FERMA, dopo=chiesto) else None
 
     compito = compito.strip() if isinstance(compito, str) else ""
@@ -676,7 +685,7 @@ def _esegui(root: Path, compito: str, modello: str, tetto_superato: Callable[[],
         if copia is None or esito.motivo:
             return esito
         esito = _lavora(root, copia, madre, base, modello, segreto, compito, tetto_superato, registra,
-                        arresto, proxy)
+                        arresto, bloccato, proxy)
         try:
             with open(root / CARTELLA / f"{copia.name}.jsonl", "ab") as diario:
                 diario.write(FINE)
@@ -708,7 +717,7 @@ LOGIN = "il token di Claude per la gabbia è scaduto o non valido"
 
 def _lavora(root: Path, copia: Path, madre: Path, base: Tuple[str, bytes, str], modello: str, segreto: str, compito: str,
             tetto_superato: Callable[[], bool], registra: Callable[[float], bool],
-            arresto: Callable[[], Optional[str]], proxy: Any) -> Esito:
+            arresto: Callable[[], Optional[str]], bloccato: Callable[[], bool], proxy: Any) -> Esito:
     """Il lavoro vero, a copia pronta e turno preso: claude, conto, diff."""
     from brains.claude_cli import _login_scaduto
     ident, cartella, nascosto = copia.name, root / CARTELLA, segreto.encode("utf-8")
@@ -774,11 +783,11 @@ def _lavora(root: Path, copia: Path, madre: Path, base: Tuple[str, bytes, str], 
     if not pagato:
         esito.ok, esito.motivo = False, "conto del cervello forte non aggiornabile"
     codice, uscita, perche = None, b"", ""
-    if not _segno(root, STOP):                 # dopo /blocca non parte nemmeno la raccolta
+    if not bloccato():                         # dopo /blocca non parte nemmeno la raccolta
         # Il diff si raccoglie anche da un lavoro fermato a metà: può servire a riprenderlo.
         codice, uscita, perche = _nella_gabbia(
             copia, madre, ["/bin/sh", "-c", RACCOGLI, base[0], str(DIFF_MAX + 1)], DIFF_MAX + 5000,
-            lambda: "bloccato" if _segno(root, STOP) else _poco_disco(madre, LIBERO_MIN // 5),     # R-1131G-1
+            lambda: "bloccato" if bloccato() else _poco_disco(madre, LIBERO_MIN // 5),     # R-1131G-1
             nascosto + b"\n" + base[1])
     esclusi, _, resto = uscita.partition(b"\n")
     quali, _, resto = resto.partition(b"\n")
@@ -787,7 +796,7 @@ def _lavora(root: Path, copia: Path, madre: Path, base: Tuple[str, bytes, str], 
         codice, perche = None, "la raccolta ha risposto in modo inatteso"
     elif len(diff) > DIFF_MAX:
         codice, perche = None, f"oltre {DIFF_MAX // 1_000_000} MB: perse"
-    if _segno(root, STOP):
+    if bloccato():
         esito.ok, esito.motivo = False, arresto() or esito.motivo
     elif codice == COL_TOKEN or nascosto in diff:
         esito.ok, esito.motivo = False, "le modifiche contengono il token di Claude: scartate"
@@ -1008,11 +1017,18 @@ def racconta(e: Esito, nome: Callable[[str], str] = str) -> str:
 
 
 def lancia_gas(root: Path, argomenti: List[str], ingresso: bytes = b"") -> None:
-    """Lancia `gas.py` in un processo suo, che non finisce col bot. OSError o ValueError se non parte."""
+    """Lancia `gas.py` in un processo suo, che non finisce col bot. OSError o ValueError se non parte. Se muore
+    senza poter avvisare (V-2 della verifica esterna #567 su 42b5072a) resta scritto nel log."""
     p = subprocess.Popen([sys.executable, str(gabbia.RADICE / "gas.py"), *argomenti], cwd=str(root),
                          stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                          start_new_session=True)
-    threading.Thread(target=p.wait, daemon=True).start()   # niente processi zombie nel bot
+
+    def aspetta() -> None:                                 # e niente processi zombie nel bot
+        codice = p.wait()
+        if codice:
+            log.warning("gabbia: `gas.py %s` è uscito con codice %s%s", argomenti[0], codice,
+                        " (di solito: non riuscito, e l'operatore lo sa già)" if codice == 1 else "")
+    threading.Thread(target=aspetta, daemon=True).start()
     assert p.stdin is not None
     with p.stdin:
         p.stdin.write(ingresso)
