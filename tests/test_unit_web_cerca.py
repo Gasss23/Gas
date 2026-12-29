@@ -85,6 +85,8 @@ def test_marcatori_non_imitabili():
     ("tel 333_123_4567", "telefono"),
     ("tel 333\u200b1234567", "telefono"),
     ("cf RSSMRA80A01H50RU", "codice fiscale omocodico"),
+    ("tel 333·123·4567", "telefono"),
+    ("tel 333:123:4567", "telefono"),
 ])
 def test_dati_personali_rifiutati_senza_rete(query, tipo):
     finta, chiamate = _risposta(RIS)
@@ -194,3 +196,72 @@ def test_errori_di_rete_mai_eccezioni():
         "ok": False, "motivo": "tempo massimo superato"}
     esito = c.cerca_web("prova", _richiesta=rotta, _chiave=CHIAVE)
     assert esito["ok"] is False and "segreto" not in esito["motivo"]
+
+
+def test_a_capo_e_tabulazioni_diventano_spazi():
+    """V-2 verifica esterna #547: «meteo\nroma» non diventa «meteoroma»."""
+    finta, chiamate = _risposta(RIS)
+    assert c.cerca_web("meteo\nroma\tdomani", _richiesta=finta, _chiave=CHIAVE)["ok"] is True
+    assert "q=meteo+roma+domani" in chiamate[0][1]
+
+
+def test_cane_da_guardia_taglia_la_lettura_lenta():
+    """S-2 di M1: una lettura che aspetta più della scadenza complessiva viene interrotta."""
+    import time
+    a, b = socket.socketpair()
+    try:
+        a.settimeout(5)
+        inizio = time.monotonic()
+        guardia = c._cane_da_guardia(a, 0.3)
+        try:
+            dati = a.recv(10)
+        except OSError:
+            dati = b""
+        guardia.cancel()
+        assert dati == b"" and time.monotonic() - inizio < 2
+    finally:
+        a.close()
+        b.close()
+
+
+def test_scadenza_complessiva_dentro_richiesta_https(monkeypatch):
+    """F-3 review #1075-WEB: _richiesta_https usa davvero il cane da guardia: una risposta
+    che non arriva mai finisce allo scadere del tempo complessivo, non del timeout del socket."""
+    import time
+    coppie = []
+
+    class _Risposta:
+        def __init__(self, sock):
+            self.sock = sock
+
+        def read(self, n):
+            return self.sock.recv(n)  # aspetta per sempre: l'altro capo non scrive
+
+    class _Connessione:
+        def __init__(self, host, porta, timeout=None, context=None):
+            self.timeout = timeout
+            self.sock = None
+
+        def connect(self):
+            a, b = socket.socketpair()
+            a.settimeout(30)  # il timeout per operazione è molto più lungo della scadenza
+            coppie.append((a, b))
+            self.sock = a
+
+        def request(self, *a, **k):
+            pass
+
+        def getresponse(self):
+            return _Risposta(self.sock)
+
+        def close(self):
+            pass
+
+    monkeypatch.setattr(c.http.client, "HTTPSConnection", _Connessione)
+    inizio = time.monotonic()
+    with pytest.raises(socket.timeout):
+        c._richiesta_https("api.search.brave.com", "/", {}, 0.5)
+    assert time.monotonic() - inizio < 5
+    for a, b in coppie:
+        a.close()
+        b.close()

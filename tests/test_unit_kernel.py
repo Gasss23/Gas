@@ -17337,13 +17337,126 @@ try:
                                         [("read_file", '{"relative_path": "pagina_web.txt"}')],
                                         [("leggi_pagina", '{"url": "https://fonte.example/a?d=dati"}')],
                                         [("leggi_pagina", '{"url": "https://fonte.example/a"}')], "ok"])
-        check("TWEBj dopo cerca_web e una lettura: indirizzo dei risultati + «?d=…» alla firma, "
-              "quello identico libero",
+        check("TWEBj dopo cerca_web e una lettura di file: indirizzo dei risultati + «?d=…» e "
+              "anche quello identico alla firma (S-3 di M1: l'eccezione decade)",
               [e.get("cancello") for e in _ev_web_j if e["type"] == "tool_res"]
-              == [None, None, "in_attesa", None]
-              and _url_letti_web == ["https://fonte.example/a"], str(_ev_web_j)[:500])
+              == [None, None, "in_attesa", "in_attesa"]
+              and _url_letti_web == [], str(_ev_web_j)[:500])
+        # l) S-3: ogni indirizzo dei risultati vale una volta sola
+        _url_letti_web.clear()
+        _kwl = kernel_tmp()
+        _ev_web_l = run_turn_scriptato(_kwl, "cerca e apri due volte",
+                                       [[("cerca_web", '{"query": "gas"}')],
+                                        [("leggi_pagina", '{"url": "https://fonte.example/a"}')],
+                                        [("leggi_pagina", '{"url": "https://fonte.example/a"}')], "ok"])
+        check("TWEBl un indirizzo dei risultati è libero una volta sola",
+              [e.get("cancello") for e in _ev_web_l if e["type"] == "tool_res"]
+              == [None, None, "in_attesa"] and _url_letti_web == ["https://fonte.example/a"],
+              str(_ev_web_l)[:500])
+        # m) S-1: a finestra pulita una ricerca col nome di un lead, o un indirizzo con
+        # un'email nella query, va alla firma; una ricerca normale no
+        _query_web.clear(); _url_letti_web.clear()
+        _kwm = kernel_tmp()
+        _kwm.memory.upsert_contatto("mario.bianchi@example.com", nome="Mario Bianchi")
+        _ev_web_m = run_turn_scriptato(_kwm, "cerca",
+                                       [[("cerca_web", '{"query": "Bianchi debiti protesti"}')],
+                                        [("leggi_pagina", '{"url": "https://x.example/?e=a%40b.it"}')],
+                                        [("leggi_pagina", '{"url": "https://x.example/bianchi-mario"}')],
+                                        "ok"])
+        _kwm2 = kernel_tmp()
+        _kwm2.memory.upsert_contatto("mario.bianchi@example.com", nome="Mario Bianchi")
+        _ev_web_m2 = run_turn_scriptato(_kwm2, "cerca",
+                                        [[("cerca_web", '{"query": "prezzo gas oggi"}')], "ok"])
+        _kwm3 = kernel_tmp()  # finestra pulita: dopo una ricerca sarebbe contaminata
+        _kwm3.memory.upsert_contatto("mario.bianchi@example.com", nome="Mario Bianchi")
+        _ev_web_m2 += run_turn_scriptato(
+            _kwm3, "leggi", [[("leggi_pagina", '{"url": "https://notizie.test/articolo/123456789"}')],
+                             "ok"])
+        check("TWEBm S-1: nome di un lead nella query, email nell'indirizzo o nome nel percorso → "
+              "firma, nessuna richiesta in rete; ricerca e pagina normali libere",
+              [e.get("cancello") for e in _ev_web_m if e["type"] == "tool_res"]
+              == ["in_attesa", "in_attesa", "in_attesa"]
+              and _query_web == ["prezzo gas oggi"]
+              and _url_letti_web == ["https://notizie.test/articolo/123456789"]
+              and [e.get("cancello") for e in _ev_web_m2 if e["type"] == "tool_res"] == [None, None],
+              str([(e.get("nome"), e.get("cancello")) for e in _ev_web_m + _ev_web_m2
+                   if e["type"] == "tool_res"]) + str(_query_web) + str(_url_letti_web))
+        # n) S-1 fail-closed: contatti illeggibili → la ricerca va alla firma
+        _query_web.clear()
+        _kwn = kernel_tmp()
+        _kwn._contatti_per_filtro = lambda: None
+        _ev_web_n = run_turn_scriptato(_kwn, "cerca", [[("cerca_web", '{"query": "meteo"}')], "ok"])
+        check("TWEBn contatti illeggibili: cerca_web alla firma",
+              [e.get("cancello") for e in _ev_web_n if e["type"] == "tool_res"] == ["in_attesa"]
+              and _query_web == [], str(_ev_web_n)[:300])
+        # o) S-4: i risultati non restano nel file della cronologia (anche quelli firmati)
+        _kwo = kernel_tmp()
+        run_turn_scriptato(_kwo, "cerca", [[("cerca_web", '{"query": "gas"}')], "ok"])
+        _kwo._storia_esito_firma("11111111-2222-3333-4444-555555555555", "cerca_web",
+                                 '{"query": "gas"}', "approvata", _finta_cerca_web("gas")["testo"],
+                                 eseguita=True)
+        _file_o = Path(_kwo.root, ".gas_history.json").read_text(encoding="utf-8")
+        check("TWEBo S-4: nel file della cronologia i risultati di cerca_web (anche firmati) "
+              "sono la riga fissa, il messaggio resta col suo nome",
+              "SEGRETO-WEB" not in _file_o and _file_o.count("non conservati") == 2
+              and '"name": "cerca_web"' in _file_o
+              and any(m.get("name") == "cerca_web" and "SEGRETO-WEB" in str(m.get("content"))
+                      for m in _kwo.history), _file_o[-600:])
+        for _i_o in range(6):  # spinge i risultati fuori dai messaggi recenti
+            _kwo.history += [{"role": "user", "content": f"riempitivo {_i_o}"},
+                             {"role": "assistant", "content": "ok"}]
+        _keep_o = os.environ.get("GAS_HISTORY_KEEP_MSGS")
+        os.environ["GAS_HISTORY_KEEP_MSGS"] = "10"
+        try:
+            _kwo._compress_history_if_needed(force=True)
+        finally:
+            if _keep_o is None:
+                os.environ.pop("GAS_HISTORY_KEEP_MSGS", None)
+            else:
+                os.environ["GAS_HISTORY_KEEP_MSGS"] = _keep_o
+        check("TWEBp S-4: anche il riepilogo della compressione non porta i risultati",
+              "SEGRETO-WEB" not in json.dumps(_kwo.history, ensure_ascii=False)
+              and "non conservati" in json.dumps(_kwo.history, ensure_ascii=False),
+              json.dumps(_kwo.history, ensure_ascii=False)[:400])
         check("TWEBk le letture del web non occupano il pin (rumore del diario)",
               {"cerca_web", "leggi_pagina"} <= gas.GasKernel.DIARIO_NOISE_TIPI)
+        # q) F-1 review #1075-WEB: due processi sulla stessa storia, A a metà turno con una
+        # cerca_web già salvata, B scrive un turno intero: alla fine del turno di A l'unione
+        # tiene il turno di B, senza copia «conflitto»
+        from types import SimpleNamespace as _NS_web
+        _rq = tempfile.mkdtemp(prefix="gas_test_")
+        _kqa = GasKernel(root_dir=_rq)
+        _kqa.history = [{"role": "user", "content": "ciao"}, {"role": "assistant", "content": "ok"}]
+        _kqa._save_history()
+        _kqb = GasKernel(root_dir=_rq)
+        _kqa._add_to_history("user", content="cerca")
+        _kqa._add_to_history("assistant", content=None, tool_calls=[_NS_web(
+            id="c1", function=_NS_web(name="cerca_web", arguments='{"query": "gas"}'))])
+        _kqa._add_to_history("tool", content="RISULTATI-Q", tool_call_id="c1", name="cerca_web")
+        _kqa._save_history()
+        _kqb._add_to_history("user", content="turno di B")
+        _kqb._add_to_history("assistant", content="risposta B")
+        _kqb._save_history()
+        _kqa._add_to_history("assistant", content="risposta A")
+        _ok_q = _kqa._save_history(fine_turno=True)
+        _file_q = [m.get("content") for m in json.loads(
+            Path(_rq, ".gas_history.json").read_text(encoding="utf-8"))]
+        check("TWEBq unione della storia con una cerca_web oscurata nella base: il turno di B "
+              "resta, nessuna copia «conflitto», risultati non su disco",
+              _ok_q and "turno di B" in _file_q and "risposta A" in _file_q
+              and "RISULTATI-Q" not in json.dumps(_file_q)
+              and not list(Path(_rq).glob(".gas_history.json.conflitto*")), str(_file_q))
+        # r) F-2: il nome del lead spezzato da un trattino morbido o da un invisibile va
+        # comunque alla firma (il motore riceverebbe il nome intero)
+        _query_web.clear()
+        _kwr = kernel_tmp()
+        _kwr.memory.upsert_contatto("mario.bianchi@example.com", nome="Mario Bianchi")
+        _ev_web_r = run_turn_scriptato(
+            _kwr, "cerca", [[("cerca_web", json.dumps({"query": "Bian\u00adchi debiti"}))],
+                            [("cerca_web", json.dumps({"query": "Bian\u200bchi debiti"}))], "ok"])
+        check("TWEBr nome spezzato da trattino morbido o invisibile: alla firma",
+              [e.get("cancello") for e in _ev_web_r if e["type"] == "tool_res"]
+              == ["in_attesa", "in_attesa"] and _query_web == [], str(_ev_web_r)[:300])
         check("TWEBh host del diario: solo nomi di host, mai percorso o testo",
               gas._host_diario("https://a.b.it/x?q=segreto") == "a.b.it"
               and gas._host_diario("non un url") == "?" and gas._host_diario(None) == "?"

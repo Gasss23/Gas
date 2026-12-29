@@ -18,8 +18,13 @@ Regole (fail-safe, CLAUDE.md §9):
     (gli stessi di leggi_pagina): titoli e descrizioni sono di terzi, mai istruzioni;
   - mai eccezioni verso chi chiama: in errore {"ok": False, "motivo"}, con un motivo scritto
     da qui (mai testo del server);
-  - i risultati non si salvano (termini di Brave: niente archivi dei risultati): li vede solo
-    il turno che li ha chiesti.
+  - i risultati non si conservano (termini di Brave: niente archivi dei risultati): restano
+    nella memoria del processo fino al riavvio o alla compressione; nel file della
+    cronologia e nel riepilogo della compressione il kernel li sostituisce con una riga fissa (gas.py, `_WEB_NON_CONSERVATO`; S-4 di M1).
+    Nel diario solo la lunghezza della query e l'esito.
+  - tempo massimo: TIMEOUT per ogni operazione e, da quando la connessione è aperta, una
+    scadenza complessiva (`_cane_da_guardia`, S-2 di M1). Limite dichiarato: la risoluzione
+    DNS dentro la connessione non si può interrompere.
 
 Zero dipendenze esterne: solo stdlib.
 """
@@ -33,6 +38,8 @@ import re
 import secrets
 import socket
 import ssl
+import threading
+import time
 import unicodedata
 import zlib
 from html import unescape as html_unescape
@@ -65,7 +72,7 @@ _EMAIL = re.compile(r"[^\s@]+@[^\s@]+\.[^\s@]{2,}")
 # R-1071WEB-1: tutti i trattini (categoria Pd, compreso quello lungo dell'iPhone), virgole
 # e trattini bassi contano come separatori. Limite dichiarato: i numeri fissi di 8 cifre
 # passano (il tetto è 9 cifre, per non bloccare date e anni), e «2024 2025 2026» si blocca.
-_NUMERO_LUNGO = re.compile(r"\+?\d[\d \-./(),_]{7,}\d")
+_NUMERO_LUNGO = re.compile(r"\+?\d[\d \-./(),_·:]{7,}\d")  # V-3 ve, S-5 di M1: anche «·» e «:»
 _IBAN = re.compile(r"\b[A-Z]{2}\d{2}(?:[ ]?[A-Z0-9]){11,30}\b", re.IGNORECASE)
 # anche gli omocodici (cifre sostituite dalle lettere LMNPQRSTUV)
 _CF_CIFRA = "[0-9LMNPQRSTUV]"
@@ -86,8 +93,10 @@ def _normalizza_query(query: object) -> str:
     if not isinstance(query, str):
         raise _Rifiuto("la query deve essere un testo")
     testo = unicodedata.normalize("NFKC", query)
-    # gli invisibili si tolgono (non diventano spazi): «a\u200b@b.it» resta un'email
-    testo = "".join(c for c in testo if unicodedata.category(c) not in _INVISIBILI)
+    # gli spazi (a capo e tabulazioni compresi, V-2 ve) diventano spazi; gli altri invisibili
+    # si tolgono (non diventano spazi): «a\u200b@b.it» resta un'email
+    testo = "".join(" " if c.isspace() else c for c in testo
+                    if c.isspace() or unicodedata.category(c) not in _INVISIBILI)
     return _SPAZI.sub(" ", testo).strip()
 
 
@@ -107,16 +116,42 @@ def dato_personale(query: str) -> Optional[str]:
     return None
 
 
+def _cane_da_guardia(sock: socket.socket, secondi: float) -> threading.Timer:
+    """Chiude il socket dopo `secondi` (S-2 di M1): una risposta che arriva a gocce non
+    supera la scadenza complessiva. Chi chiama lo ferma con cancel(). Mai solleva."""
+    def _taglia() -> None:
+        try:
+            sock.shutdown(socket.SHUT_RDWR)
+        except OSError:
+            pass
+    timer = threading.Timer(max(0.0, secondi), _taglia)
+    timer.daemon = True
+    timer.start()
+    return timer
+
+
 def _richiesta_https(host: str, percorso: str, intestazioni: dict, timeout: float) -> tuple:
+    scadenza = time.monotonic() + timeout
     contesto = ssl.create_default_context()
     conn = http.client.HTTPSConnection(host, 443, timeout=timeout, context=contesto)
+    guardia: Optional[threading.Timer] = None
     try:
+        conn.connect()
+        guardia = _cane_da_guardia(conn.sock, scadenza - time.monotonic())
         conn.request("GET", percorso, headers=intestazioni)
         risposta = conn.getresponse()
         corpo = risposta.read(MAX_BYTE + 1)
+        if time.monotonic() >= scadenza:
+            raise socket.timeout("scadenza complessiva")
         testa = {k.lower(): v for k, v in risposta.getheaders()}
         return risposta.status, testa, corpo
+    except (OSError, http.client.HTTPException):
+        if time.monotonic() >= scadenza:
+            raise socket.timeout("scadenza complessiva") from None
+        raise
     finally:
+        if guardia is not None:
+            guardia.cancel()
         conn.close()
 
 

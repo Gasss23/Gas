@@ -1267,6 +1267,21 @@ def _chiave_diario(chiave: Any) -> str:
     return f"<{len(s)} caratteri>"
 
 
+# S-4 di M1 (#547): i risultati di cerca_web non si conservano (termini del motore): nel file
+# della cronologia e nel riepilogo della compressione il loro testo diventa questa riga fissa.
+# Il messaggio resta col nome dello strumento, quindi la finestra resta contaminata.
+_WEB_NON_CONSERVATO = ("[risultati della ricerca web non conservati (termini del motore): "
+                       "non salvati su disco]")
+
+
+def _per_disco(m: Any) -> Any:
+    """Copia del messaggio per il file della cronologia: i risultati di cerca_web diventano
+    `_WEB_NON_CONSERVATO` (S-4 di M1); tutto il resto uguale. Pura."""
+    if isinstance(m, dict) and m.get("role") == "tool" and m.get("name") == "cerca_web":
+        return {**m, "content": _WEB_NON_CONSERVATO}
+    return m
+
+
 _HOST_DIARIO = re.compile(r"[a-z0-9.\-]{1,100}")
 
 
@@ -2200,8 +2215,11 @@ class GasKernel:
 
     @staticmethod
     def _hash_messaggi(msgs: List[Dict[str, Any]]) -> str:
-        return hashlib.sha256(json.dumps(msgs, sort_keys=True, ensure_ascii=False)
-                              .encode("utf-8")).hexdigest()
+        # F-1 review #1075-WEB: l'impronta si calcola sulla forma da disco (`_per_disco`),
+        # così la storia in memoria (risultati di cerca_web veri) e quella del file
+        # (oscurati) danno lo stesso hash e l'unione tra processi riconosce la base
+        return hashlib.sha256(json.dumps([_per_disco(m) for m in msgs], sort_keys=True,
+                                         ensure_ascii=False).encode("utf-8")).hexdigest()
 
     def _sync_storia(self) -> Tuple[str, Any, int, str]:
         return self._sync_storia_di(self._impronta_storia())
@@ -2396,7 +2414,7 @@ class GasKernel:
     def _salva_storia_su_file(self) -> bool:
         tmp_path: Optional[Path] = None
         try:
-            data = json.dumps(self.history, indent=2, ensure_ascii=False)
+            data = json.dumps([_per_disco(m) for m in self.history], indent=2, ensure_ascii=False)
             tmp_path = self.db_path.parent / f".gas_history.json.tmp.{os.getpid()}"
             with open(tmp_path, "w", encoding="utf-8") as f:
                 f.write(data)
@@ -2510,6 +2528,8 @@ class GasKernel:
                         # V-2 bot #423: nell'estratto dei 300 caratteri il tag non entra; i tag di
                         # esito arrivano nel riepilogo SOLO dalla lista filtrata e con il tetto
                         testo = _togli_tag_esito(content).strip()
+                    elif role == "tool" and msg.get("name") == "cerca_web":
+                        testo = _WEB_NON_CONSERVATO  # S-4 di M1: risultati non conservati
                     else:
                         # R-875-1: il testo che non è dell'utente (output di tool, risposte del
                         # modello) non deve portare un tag di esito: la dicitura si neutralizza
@@ -6429,6 +6449,48 @@ class GasKernel:
             logging.warning("in_sottofondo: coda non scrivibile: %s", e)
             return "Operazione negata: compito in sottofondo non messo in coda."
 
+    def _web_da_firmare(self, tool_name: str, tool_args: Any) -> bool:
+        """S-1 di M1 (#547): anche a finestra pulita una ricerca o un indirizzo vanno alla
+        firma se contengono un dato dei clienti: un identificativo di rubrica o CRM (nomi,
+        email, telefoni: `_contiene_identificativo`, gli stessi del blocco dei nomi) o un
+        dato personale (`dato_personale`: per l'indirizzo, sulla parte dopo «?» e «#»
+        decodificata, perché nel percorso le cifre lunghe sono quasi sempre codici di
+        pagina). Contatti non letti in questo turno o illeggibili → firma (fail-closed).
+        Un indirizzo identico a un risultato di cerca_web del turno non si controlla: l'ha
+        scelto il motore, non il modello. Nel dubbio True. Solo per cerca_web/leggi_pagina."""
+        if tool_name not in ("cerca_web", "leggi_pagina"):
+            return False
+        try:
+            from urllib.parse import unquote_plus, urlsplit
+            from modules.web.cerca import _normalizza_query, dato_personale
+            args = json.loads(tool_args) if isinstance(tool_args, str) else tool_args
+            chiave = "query" if tool_name == "cerca_web" else "url"
+            testo = args.get(chiave) if isinstance(args, dict) else None
+            if not isinstance(testo, str):
+                return True
+            if tool_name == "leggi_pagina" and testo in getattr(self, "_url_ricerca_turno", set()):
+                return False
+            ident = getattr(self, "_ident_web", _NON_LETTI)
+            if ident is _NON_LETTI or ident is None:
+                return True
+            if tool_name == "leggi_pagina":
+                for _ in range(3):  # anche le codifiche doppie («%2540»)
+                    testo = unquote_plus(testo)
+                parti = urlsplit(testo)
+                da_filtrare = f"{parti.query} {parti.fragment}"
+                confronto = " ".join([parti.hostname or "", parti.path.replace("/", " ")
+                                      .replace("-", " ").replace("_", " "), da_filtrare])
+            else:
+                da_filtrare = confronto = testo
+            # F-2 review #1075-WEB: il confronto sulla forma normalizzata (invisibili e
+            # trattini morbidi tolti), la stessa che parte verso il motore
+            if dato_personale(_normalizza_query(da_filtrare)):
+                return True
+            return (_contiene_identificativo(confronto, ident)
+                    or _contiene_identificativo(_normalizza_query(confronto), ident))
+        except Exception:
+            return True
+
     def _ricerca_web(self, name: str, args: Dict[str, Any]) -> str:
         """cerca_web / leggi_pagina (modules/web): esito già marcato NON FIDATO dal modulo.
         Gli indirizzi dei risultati di cerca_web restano per il turno (`_url_ricerca_turno`).
@@ -6440,6 +6502,9 @@ class GasKernel:
         else:
             from modules.web.leggi import leggi_pagina
             url = args.get("url")
+            # S-3 di M1: ogni indirizzo dei risultati vale una volta sola
+            if isinstance(getattr(self, "_url_ricerca_turno", None), set):
+                self._url_ricerca_turno.discard(url)
             esito = (leggi_pagina(url) if isinstance(url, str)
                      else {"ok": False, "motivo": "indirizzo mancante"})
         if not isinstance(esito, dict) or not esito.get("ok"):
@@ -6799,6 +6864,9 @@ class GasKernel:
         # motore, non dal modello): leggi_pagina su uno di questi resta libero anche dopo
         # una lettura esterna (`_libero_dopo_lettura`).
         self._url_ricerca_turno: set = set()
+        # S-1 di M1: identificativi di rubrica e CRM del turno, per mandare alla firma una
+        # ricerca o un indirizzo che li contiene (calcolati sotto; finché mancano: firma)
+        self._ident_web: Any = _NON_LETTI
         # CRM (23-11): gli importi valgono solo se sono nel messaggio di QUESTO turno; i
         # compiti in sottofondo non cambiano il CRM (testo None)
         self._testo_operatore_turno = (None if getattr(self, "nel_sottofondo", False)
@@ -6926,6 +6994,7 @@ class GasKernel:
             _contatti_turno = self._contatti_per_filtro()
             _ident = (None if _contatti_turno is None
                       else _identificativi_contatti(_contatti_turno))
+            self._ident_web = _ident
             _solo_forte_lead = compito != "forte" and _finestra_ha_dati_lead(
                 self._get_window(_n_finestra), _ident)
             if _solo_forte_lead:
@@ -7258,7 +7327,8 @@ class GasKernel:
                                     _gc == GateClass.UNCERTAIN and _finestra_contaminata
                                     and not self._libero_dopo_lettura(
                                         tc.function.name, tc.function.arguments)
-                                ):
+                                ) or (_gc == GateClass.UNCERTAIN and self._web_da_firmare(
+                                        tc.function.name, tc.function.arguments)):
                                     # C4a/C4b-1: parcheggia + read-back, NON esegue (§4b, turno suddiviso).
                                     logging.warning(
                                         "[GATE] %s → %s (contaminato=%s) — al cancello",
@@ -7335,6 +7405,11 @@ class GasKernel:
                                 # contaminazione si ricalcolava solo all'iterazione dopo).
                                 if tc.function.name in UNTRUSTED_INPUT_TOOLS:
                                     _finestra_contaminata = True
+                                    # S-3 di M1: dopo una lettura che non è del web (file,
+                                    # CRM, memoria) gli indirizzi dei risultati non sono più
+                                    # liberi: aprirli sarebbe un canale per i dati letti
+                                    if tc.function.name not in ("cerca_web", "leggi_pagina"):
+                                        self._url_ricerca_turno = set()
                                 yield {"type": "tool_res",
                                        # 23-11: i dati del CRM non finiscono nei progressi
                                        # (Telegram ne mostra un pezzo)
