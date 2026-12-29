@@ -1,19 +1,21 @@
-# Ultimo report — 2026-12-22 — ricerca sul web per Gas: proposta e fette 1-2 (PR #547)
+# Ultimo report — 2026-12-22 → 2026-12-29 — ricerca sul web per Gas: proposta, fette 1-2, correzioni del secondo passaggio di M1 (PR #547)
 
 ## DECISIONI UMANE RICHIESTE
 
-1. Merge della PR #547: fetta di sicurezza (cancello, contaminazione, firma). Prima del merge serve il secondo passaggio indipendente di M1, poi la regola di merge di CLAUDE.md §10.
-2. Motore di ricerca (operatore): Brave Search API (proposto) o Tavily. Le pagine ufficiali non si aprono dal container: prezzo e termini vanno controllati sulle pagine elencate in `reports/proposta_ricerca_web.md` prima di creare l'account.
-3. Chiave `GAS_BRAVE_API_KEY` nel `.env` di Gas sul Mac: è un segreto, la crea e la mette l'operatore (o M1 col suo sì). Senza chiave lo strumento risponde «ricerca web non configurata» e il resto funziona.
+1. Merge della PR #547: fetta di sicurezza. M1 rifà il secondo passaggio su questo push, poi la regola di merge di CLAUDE.md §10 (l'operatore ha detto a M1 «mergia quando verdi»).
+2. Motore di ricerca (operatore): Brave Search API (proposto) o Tavily. Prezzo e termini vanno controllati sulle pagine ufficiali (link in `reports/proposta_ricerca_web.md`): dal container non si aprono.
+3. Chiave `GAS_BRAVE_API_KEY` in `~/Gas/.env`: segreto, la crea l'operatore (passi in `reports/stato_progetto.md`, «Da fare sul Mac»). Senza chiave Gas risponde «ricerca web non configurata».
 
 ## Esito
 
-- **Proposta** (`reports/proposta_ricerca_web.md`): `FATTA`. Confronto (a) WebSearch/WebFetch dentro `claude -p` contro (b) strumenti di Gas; scelta (b): con (a) il kernel non vede la lettura del web, quindi dopo non scatta la firma per le azioni verso l'esterno.
-- **Fetta 1 — `modules/web/cerca.py`** (commit 1fc2b5d): `FATTA`. `cerca_web` su Brave Search API: host fisso, https verificato, solo GET, niente proxy d'ambiente; filtro dei dati personali nella query; tetti fissi (10 s, 1 MB anche decompresso, 8 risultati); esito dentro i marcatori NON FIDATO con codice casuale, imitazioni dei marcatori tolte; mai eccezioni. 38 test zero rete. Review #1071 e #1072-WEB: APPROVATO CON RISERVE.
-- **Fetta 2 — aggancio in `gas.py` e nel cancello**: `FATTA`. `cerca_web(query)` e `leggi_pagina(url)` offerti al modello; nel cancello UNCERTAIN con argomenti stretti e in `UNTRUSTED_INPUT_TOOLS`; a turno contaminato `leggi_pagina` libero solo su un indirizzo identico a un risultato di `cerca_web` dello stesso turno; esito sotto il tetto con la chiusura NON FIDATO sempre in fondo; diario con sola lunghezza della query e host; letture del web fuori dal pin. Round-trip §7: blocco TWEB (a-k) in `tests/test_unit_kernel.py`, suite 1456 PASS, 0 FAIL. Review #1073-WEB: APPROVATO CON RISERVE (una MEDIA, R-1073WEB-1, corretta prima del commit); verdetto sul secondo giro nell'handoff.
-- **Fetta 3 — chiave sul Mac**: `DEFERITA` — aspetta le decisioni 2 e 3.
+- **Proposta** (`reports/proposta_ricerca_web.md`): `FATTA`. Strada (b), strumenti di Gas dentro cancello e diario.
+- **Fetta 1 — `modules/web/cerca.py`** (1fc2b5d0): `FATTA`. Review #1071, #1072-WEB.
+- **Fetta 2 — `cerca_web` e `leggi_pagina` in `gas.py` e nel cancello** (734df8c1): `FATTA`. Review #1073, #1074-WEB.
+- **Correzioni** (947e24ef): `FATTA`. Secondo passaggio di M1: S-1 MEDIA chiusa (nomi, email, telefoni di rubrica e CRM, o dati personali, in query o URL → firma; contatti illeggibili → firma; test TWEBm, TWEBn, TWEBr), S-2 scadenza complessiva, S-3 URL dei risultati una volta sola e mai dopo una lettura non web, S-4 risultati di cerca_web non su disco (file e compressione; impronta della storia sulla forma da disco, test TWEBq), S-5. Verifica esterna e bot su 27243da1: V-1 (= S-4), V-2 (a capo), V-3 (separatori), V-4 (proposta), V-5 e V-2 del bot (base dei test) chiuse. Review #1075-WEB BOCCIATO (F-1: unione della storia tra processi rotta dall'oscuramento) → corretto; #1076-WEB APPROVATO CON RISERVE (solo cosmetiche).
+- **Merge di origin/main 2291c4be** (d4461ecc): `FATTA`. Conflitti solo nei report e nella memoria del revisore; review di merge #1077-WEB APPROVATO CON RISERVE (stato: «PR aperte» corrette). Kernel 1471 PASS, 0 FAIL.
+- **Fetta 3 — chiave sul Mac**: `DEFERITA` — decisioni 2 e 3.
 
 ## Anomalie
 
-- `tests/test_unit_web_browser.py::test_testo_scritto_dal_javascript` fallisce in questo container perché bwrap non funziona qui (log: «bwrap non funziona, il browser resta spento»). Non tocca questa PR; in CI gira su ubuntu-24.04.
-- Le pagine ufficiali di Brave non si raggiungono dal container (rete limitata): i dati su prezzi e termini vengono da ricerche web, da confermare.
+- Riavvii del container tra il 22 e il 29-12: messaggi a M1 non partiti (richiesta di approvazione rimasta aperta); M1 ha sollecitato il 26 e il 29-12.
+- `tests/test_unit_web_browser.py::test_testo_scritto_dal_javascript` fallisce solo in questo container (bwrap non funziona qui).
