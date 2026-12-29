@@ -217,7 +217,8 @@ Poi, in una copia di prova vuota creata e poi tolta:
 - non si vede il terminale (`/dev/tty`);
 - non si scrive in `/Users/Shared` né in `/tmp`;
 - `curl` parte (controllo positivo), ma non arriva una connessione a un ascoltatore locale aperto
-  dalla sonda, né per rete né con un socket Unix nella copia;
+  dalla sonda, né su `127.0.0.1` né su `::1` né con un socket Unix nella copia. Conta solo se il kernel ci arriva
+  e `curl` dice proprio che non si è connesso (uscita 7): altrimenti il doctor scrive cosa è successo;
 - attraverso il proxy si raggiunge un sito dell'elenco e non uno fuori elenco, un indirizzo IP, un'altra porta
   o un altro sito nel tunnel di uno permesso (la prova non esce su Internet);
 - un processo lasciato in vita nella gabbia muore con `kill -9 -1` (l'arresto funziona davvero).

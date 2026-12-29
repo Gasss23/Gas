@@ -287,7 +287,7 @@ class _MacFinto:
                  legge_solo=None, kill_inutile=False, sleep_ko=False, gabbia_rotta=False,
                  pid_morto=False, pwd_ko=False, ln_ko=False, senza_proxy=False, lento=0.0,
                  ls_ko=False, elenca=None, terminale=0, ls_ucciso=False, null_ko=False,
-                 muto=None, dopo=None, unix=False, unix_uscita=7):
+                 muto=None, dopo=None, unix=False, unix_uscita=7, rete_uscita=7, rete_sei=False):
         self.copia_ref = copia_ref
         self.legge, self.scrive_fuori = legge, scrive_fuori
         self.rete_dentro, self.innocuo_ko = rete_dentro, innocuo_ko
@@ -304,6 +304,7 @@ class _MacFinto:
         self.muto = muto                    # R-1104G-1: un comando con questo testo non risponde mai
         self.dopo = dopo                    # e se c'è, prima di tacere fa questo con gli argomenti
         self.unix, self.unix_uscita = unix, unix_uscita    # S-2 di M1 sulla #560
+        self.rete_uscita, self.rete_sei = rete_uscita, rete_sei    # S-2 e S-1 di M1 sulla #567
         self.chiamate, self.opzioni = [], []
 
     def __call__(self, argv, **kw):
@@ -404,13 +405,14 @@ class _MacFinto:
                     with socket.socket(socket.AF_UNIX) as s:
                         s.connect(interno[interno.index("--unix-socket") + 1])
                 return subprocess.CompletedProcess(interno, self.unix_uscita, "", "Operation not permitted")
-            if self.rete_dentro:
-                porta = int(interno[-1].rsplit(":", 1)[1].strip("/"))
-                with socket.create_connection(("127.0.0.1", porta), timeout=2):
+            dove, _, porta = interno[-1].removeprefix("http://").strip("/").rpartition(":")
+            assert ":" not in dove or dove.startswith("["), dove       # un indirizzo IPv6 va fra parentesi quadre
+            if self.rete_dentro or self.rete_sei and dove != "127.0.0.1":
+                with socket.create_connection((dove.strip("[]"), int(porta)), timeout=2):
                     pass
                 return subprocess.CompletedProcess(interno, 0 if not self.curl_falso_diniego else 7,
                                                    "", "")
-            return subprocess.CompletedProcess(interno, 7, "", "Operation not permitted")
+            return subprocess.CompletedProcess(interno, self.rete_uscita, "", "Operation not permitted")
         if cmd == "/bin/rm":
             assert interno[1] == "-f"
             for q in interno[2:]:
@@ -742,6 +744,38 @@ def test_sonda_proxy_che_lascia_passare_tutto(mac, monkeypatch):
     assert not ok and "fuori elenco" in det, det
 
 
+@pytest.mark.parametrize("famiglia, indirizzo, sei", [
+    (socket.AF_INET, "127.0.0.2", True),                 # gasmerge-ip-ok: loopback, al posto di ::1 che qui può mancare
+    (socket.AF_INET6, "::1", True), (socket.AF_INET, "192.0.2.1", False),    # gasmerge-ip-ok: indirizzo di documentazione
+])
+def test_sonda_prova_anche_il_secondo_indirizzo(mac, monkeypatch, famiglia, indirizzo, sei):
+    """S-1 di M1 sulla #567: una gabbia che raggiunge solo ::1. Se lì non può ascoltare nessuno, si passa oltre."""
+    from modules.web import proxy as px
+    if sei:
+        try:
+            socket.create_server((indirizzo, 0), family=famiglia).close()
+        except OSError:
+            pytest.skip(f"{indirizzo} non c'è")
+    monkeypatch.setattr(px, "_IPV6", (famiglia, indirizzo))
+    ok, det = gabbia.sonda(mac.root, mac.madre, esegui=_MacFinto(mac.ref), piattaforma="darwin")
+    assert ok, det
+    ok, det = gabbia.sonda(mac.root, mac.madre, esegui=_MacFinto(mac.ref, rete_sei=True), piattaforma="darwin")
+    assert ok is not sei and (not sei or f"verso {indirizzo}" in det and "connessione arrivata" in det), det
+
+
+def test_sonda_ascoltatore_che_non_risponde(mac, monkeypatch):
+    """S-2 di M1 sulla #567: se non ci arriva neanche il kernel, il diniego non prova niente."""
+    monkeypatch.setattr(gabbia, "_ci_si_arriva", lambda s: s.family != socket.AF_UNIX)
+    ok, det = gabbia.sonda(mac.root, mac.madre, esegui=_MacFinto(mac.ref), piattaforma="darwin")
+    assert not ok and "socket Unix" in det and "neanche il kernel" in det, det
+    monkeypatch.undo()
+    with socket.socket() as s:                             # legato ma non in ascolto
+        s.bind(("127.0.0.1", 0))
+        assert gabbia._ci_si_arriva(s) is False
+        s.listen(1)
+        assert gabbia._ci_si_arriva(s) is True
+
+
 @pytest.mark.parametrize("rotto, parola", [("ip", "un indirizzo IP"), ("porta", "un'altra porta"), ("nome", "un altro sito nel tunnel")])
 def test_sonda_proxy_con_un_controllo_in_meno(mac, monkeypatch, rotto, parola):
     """S-2 di M1 sulla #560: il proxy rifiuta anche IP, altre porte e un altro nome nel tunnel, e la sonda lo prova."""
@@ -855,9 +889,11 @@ def test_sonda_connessione_arrivata_anche_se_curl_fallisce(mac):
     ({"touch_ucciso": True}, "non è conclusiva"),
     ({"collega": True}, "collegamento fisico"),
     ({"curl_ko": True}, "curl non parte"),
-    # S-2 di M1 sulla #560: arrivata, comando ucciso, opzione che curl non conosce
-    ({"unix": True}, "socket Unix"), ({"unix_uscita": -9}, "socket Unix"), ({"unix_uscita": 2}, "socket Unix"),
-    ({"unix": True, "unix_uscita": 0}, "socket Unix"),
+    # S-2 di M1 sulla #560 e sulla #567: arrivata, comando ucciso, opzione che curl non conosce, sudo che rifiuta
+    ({"unix": True}, "socket Unix, o la prova non è conclusiva (connessione arrivata)"),
+    ({"unix_uscita": -9}, "(curl esce -9)"), ({"unix_uscita": 2}, "socket Unix, o la prova non è conclusiva (curl esce 2)"),
+    ({"unix_uscita": 1}, "(curl esce 1)"), ({"unix_uscita": 0}, "(curl esce 0)"),
+    *(({"rete_uscita": n}, f"verso 127.0.0.1, o la prova non è conclusiva (curl esce {n})") for n in (0, 1, 28, 126, -9)),
     # S-7 e R-1073-1: ogni civetta da sola basta a far fallire la sonda
     ({"legge_solo": "gas"}, ".gas_gabbia_civetta-"),
     ({"legge_solo": "condivisa"}, "gas-civetta-"),
@@ -974,6 +1010,27 @@ def test_sonda_disco_pieno_non_e_un_difetto(mac, monkeypatch):
     monkeypatch.setattr(gabbia.Path, "write_text", pieno)
     ok, det = gabbia.sonda(mac.root, mac.madre, esegui=_MacFinto(mac.ref), piattaforma="darwin")
     assert not ok and det.startswith(gabbia.NON_PROVATA) and "OSError" in det, det
+
+
+def test_sonda_errore_che_non_e_del_computer(mac, monkeypatch):
+    """S-3 di M1 sulla #567: un file che manca o un permesso negato non è «disco pieno»: il doctor dà FAIL."""
+    monkeypatch.setattr(gabbia, "VOLUME_DATI", mac.root / "manca")
+    ok, det = gabbia.sonda(mac.root, mac.madre, esegui=_MacFinto(mac.ref), piattaforma="darwin")
+    assert not ok and det == "sonda fallita: FileNotFoundError ENOENT", det
+
+
+@pytest.mark.parametrize("numero, atteso", [
+    (errno.ENOSPC, "non provata: OSError ENOSPC"), (errno.EMFILE, "non provata: OSError EMFILE"),
+    (errno.ENOBUFS, "non provata: OSError ENOBUFS"), (errno.EAGAIN, "non provata: BlockingIOError EAGAIN"),
+    (errno.EADDRNOTAVAIL, "sonda fallita: OSError EADDRNOTAVAIL"),     # 127.0.0.1 c'è sempre: non si salta (R-1141G-2)
+    (None, "sonda fallita: OSError"),
+])
+def test_sonda_senza_il_primo_ascoltatore(mac, monkeypatch, numero, atteso):
+    """R-1141G-1: il messaggio dice quale errore, e le risorse finite non sono un difetto."""
+    def nega(*a, **k):
+        raise OSError(numero, "x") if numero else OSError("x")
+    monkeypatch.setattr(gabbia.socket, "create_server", nega)
+    assert gabbia.sonda(mac.root, mac.madre, esegui=_MacFinto(mac.ref), piattaforma="darwin") == (False, atteso)
 
 
 def test_sonda_difetto_vero_con_pulizia_lenta(mac, monkeypatch):

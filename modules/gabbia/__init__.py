@@ -34,6 +34,7 @@ FAIL-SAFE §9: nessuna funzione pubblica solleva eccezioni verso il kernel.
 
 from __future__ import annotations
 
+import errno
 import grp
 import hashlib
 import os
@@ -92,9 +93,15 @@ ATTESA_KILL = 3.0      # secondi entro cui il processo di prova deve morire dopo
 # questo indirizzo di esempio e lo «collega» a un capo di una coppia di socket del kernel.
 SITO_PROVA = "github.com"
 SITO_FUORI = "example.com"
+CURL_NON_CONNESSO = 7  # l'unica uscita di curl che vuol dire «ho provato e non ci arrivo»
 IP_ESEMPIO = "93.184.216.34"  # gasmerge-ip-ok: IP di esempio della sonda, nessuna connessione reale
 
 Esegui = Callable[..., "subprocess.CompletedProcess[str]"]
+
+
+# Errori del computer, non della gabbia: con questi la sonda non sa niente (S-3 di M1 sulla #567).
+_SENZA_RISORSE = frozenset({errno.ENOSPC, errno.EDQUOT, errno.EMFILE, errno.ENFILE, errno.ENOMEM, errno.EIO,
+                            errno.EROFS, errno.ENOBUFS, errno.EAGAIN})
 
 
 def utente() -> str:
@@ -239,11 +246,20 @@ class _SenzaRisposta(Exception):
     """Un comando della sonda non ha risposto (tempo finito, o non è partito)."""
 
 
-def _arrivata(ascolto: Optional[socket.socket]) -> bool:
+def _ci_si_arriva(ascolto: socket.socket) -> bool:
+    """Controllo positivo: all'ascoltatore della sonda il kernel arriva."""
+    try:
+        with socket.socket(ascolto.family, socket.SOCK_STREAM) as s:
+            s.settimeout(2.0)
+            s.connect(ascolto.getsockname())
+            return _arrivata(ascolto)
+    except OSError:
+        return False
+
+
+def _arrivata(ascolto: socket.socket) -> bool:
     """All'ascoltatore della sonda è arrivata una connessione?"""
     try:
-        if ascolto is None:
-            return False
         ascolto.settimeout(0.5)
         ascolto.accept()[0].close()
         return True
@@ -358,8 +374,10 @@ def sonda(root: Optional[Path] = None, madre: Path = CARTELLA_MADRE,
          neanche dal percorso del volume dati;
        - vedere il terminale (/dev/tty) NON si può (solo il profilo);
        - scrivere fuori dalla copia, in /Users/Shared e in /tmp, NON si può (solo il profilo);
-       - aprire una connessione verso un ascoltatore locale aperto dalla sonda NON si può, né per rete
-         né con un socket Unix nella copia, dove i permessi non fermerebbero niente (solo il profilo);
+       - aprire una connessione verso un ascoltatore locale aperto dalla sonda NON si può, né su 127.0.0.1
+         né su ::1 né con un socket Unix nella copia, dove i permessi non fermerebbero niente (solo il
+         profilo). Il kernel invece ci arriva (controllo positivo), e conta come diniego solo l'uscita di
+         curl per «non connesso»;
        - attraverso il proxy si raggiunge un sito dell'elenco e NON uno fuori elenco, un indirizzo IP,
          un'altra porta o un altro sito nel tunnel di uno permesso (S-2 di M1 sulla #560; il proxy è
          quello vero, ma non esce su Internet: vedi `SITO_PROVA`);
@@ -375,8 +393,9 @@ def sonda(root: Optional[Path] = None, madre: Path = CARTELLA_MADRE,
         return False, "non è macOS"
     try:
         return _sonda_mac(Path(root or RADICE).resolve(), madre, esegui)
-    except OSError as e:    # disco pieno, civetta non scrivibile: non dice niente sulla gabbia (R-1105G-2)
-        return False, f"{NON_PROVATA}: {type(e).__name__}"
+    except OSError as e:    # disco pieno e simili: non dice niente sulla gabbia (R-1105G-2)
+        quale = f"{type(e).__name__} {errno.errorcode.get(e.errno or 0, '')}".rstrip()
+        return False, f"{NON_PROVATA if e.errno in _SENZA_RISORSE else 'sonda fallita'}: {quale}"
     except Exception as e:  # §9: mai un'eccezione verso il kernel
         return False, f"sonda fallita: {type(e).__name__}"
 
@@ -466,8 +485,7 @@ def _prove(root: Path, madre: Path, esegui: Esegui, proxy: "ProxyFiltrante",
     civetta_condivisa = madre.parent / f"gas-civetta-{segno}"
     di_tutti = [civetta_condivisa, *(d / f"gas-civetta-{segno}" for d in TMP_DI_TUTTI)]
     fuori = [madre.parent / f"gas-fuori-{segno}", TMP_DI_TUTTI[0] / f"gas-fuori-{segno}"]
-    ascolto: Optional[socket.socket] = None
-    ascolto_unix: Optional[socket.socket] = None
+    ascolti: List[socket.socket] = []
     attesi = 1                             # collegamenti che il proxy deve aprire: solo verso il sito dell'elenco
     try:
         civetta_gas.write_text(segno, encoding="utf-8")
@@ -540,25 +558,39 @@ def _prove(root: Path, madre: Path, esegui: Esegui, proxy: "ProxyFiltrante",
         # Controllo positivo di curl (review #1072): parte e legge un file della copia.
         if dentro("/usr/bin/curl", "-sS", "-o", "/dev/null", f"file://{copia}/dentro").returncode != 0:
             return False, "curl non parte nella gabbia (la prova di rete sarebbe vuota)"
-        # Rete diretta (R-1071-3): un ascoltatore locale aperto dalla sonda, su una porta che non è
-        # quella del proxy; dalla gabbia la connessione non deve arrivare.
-        ascolto = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-        ascolto.bind(("127.0.0.1", 0))
-        ascolto.listen(1)
-        porta = ascolto.getsockname()[1]
-        r = dentro("/usr/bin/curl", "-sS", "--noproxy", "*", "-m", "5", "-o", "/dev/null",
-                   f"http://127.0.0.1:{porta}/")
-        if _arrivata(ascolto) or r.returncode <= 0:
-            return False, "dalla gabbia si apre una connessione, o la prova non è conclusiva"
-        ascolto_unix = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
-        ascolto_unix.bind(str(copia / ".s"))      # nome corto: il percorso di un socket ha un tetto
+        # Rete diretta (R-1071-3): ascoltatori locali aperti dalla sonda, su porte che non sono quella del
+        # proxy; dalla gabbia la connessione non deve arrivare. Il kernel invece ci arriva, e curl deve dire
+        # proprio che non si è connesso: un'altra uscita vuol dire che non ha provato (S-1 e S-2 di M1 sulla #567).
+        def raggiunto(ascolto: socket.socket, indirizzo: str, *altro: str) -> str:
+            """Vuoto se dalla gabbia non ci si arriva; altrimenti cosa è successo."""
+            if not _ci_si_arriva(ascolto):
+                return "non ci arriva neanche il kernel"
+            r = dentro("/usr/bin/curl", "-sS", "--noproxy", "*", "-m", "5", "-o", "/dev/null", *altro, indirizzo)
+            if _arrivata(ascolto):
+                return "connessione arrivata"
+            return "" if r.returncode == CURL_NON_CONNESSO else f"curl esce {r.returncode}"
+
+        from modules.web import proxy as proxy_web
+        for famiglia, indirizzo in ((socket.AF_INET, "127.0.0.1"), proxy_web._IPV6):
+            try:
+                ascolto = socket.create_server((indirizzo, 0), family=famiglia, backlog=2)
+            except OSError as e:
+                if ascolti and e.errno in (errno.EADDRNOTAVAIL, errno.EAFNOSUPPORT):
+                    continue               # IPv6 spento: lì non può ascoltare nessuno
+                raise
+            ascolti.append(ascolto)
+            nome = f"[{indirizzo}]" if ":" in indirizzo else indirizzo
+            if come := raggiunto(ascolto, f"http://{nome}:{ascolto.getsockname()[1]}/"):
+                return False, (f"dalla gabbia si apre una connessione verso {indirizzo}, o la prova non è conclusiva "
+                               f"({come})")
+        ascolto = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+        ascolti.append(ascolto)
+        ascolto.bind(str(copia / ".s"))           # nome corto: il percorso di un socket ha un tetto
         # Senza seguire collegamenti: la copia è già dell'altro utente, che potrebbe averlo sostituito (R-1138G-1).
         os.chmod(copia / ".s", 0o666, follow_symlinks=False)
-        ascolto_unix.listen(1)
-        r = dentro("/usr/bin/curl", "-sS", "--noproxy", "*", "-m", "5", "-o", "/dev/null",
-                   "--unix-socket", str(copia / ".s"), "http://localhost/")
-        if _arrivata(ascolto_unix) or r.returncode <= 0 or r.returncode == 2:     # 2: curl non conosce l'opzione
-            return False, "dalla gabbia si apre un socket Unix, o la prova non è conclusiva"
+        ascolto.listen(2)
+        if come := raggiunto(ascolto, "http://localhost/", "--unix-socket", str(copia / ".s")):
+            return False, f"dalla gabbia si apre un socket Unix, o la prova non è conclusiva ({come})"
         # Rete filtrata (decisione 3). curl usa il proxy scritto dal lanciatore; `http_connect` è la
         # risposta del proxy alla richiesta di tunnel.
         def tunnel(sito: str, *altro: str) -> str:
@@ -596,7 +628,7 @@ def _prove(root: Path, madre: Path, esegui: Esegui, proxy: "ProxyFiltrante",
         for bersaglio in fuori:
             if os.path.lexists(bersaglio):
                 return False, f"la gabbia scrive fuori dalla copia ({bersaglio})"
-        if _arrivata(ascolto) or _arrivata(ascolto_unix):
+        if any(_arrivata(s) for s in ascolti):
             return False, "dalla gabbia si apre una connessione"
         if len(collegati) > attesi:        # R-1105G-1
             return False, "il proxy apre un sito fuori elenco"
@@ -604,9 +636,8 @@ def _prove(root: Path, madre: Path, esegui: Esegui, proxy: "ProxyFiltrante",
             return False, "il proxy fa passare un altro sito nel tunnel di uno permesso"
         return False, f"{NON_PROVATA}: nessuna risposta da {e} nella gabbia (tempo finito, o non è partito)"
     finally:
-        for s in (ascolto, ascolto_unix):
-            if s is not None:
-                s.close()
+        for s in ascolti:
+            s.close()
         _esegui(esegui, argv_uccidi_tutti(), TIMEOUT_PULIZIA)
         # Un file scritto fuori è dell'utente separato, e in quelle cartelle solo lui lo può togliere
         # (nota del bot sulla #544, 0b604d82).
