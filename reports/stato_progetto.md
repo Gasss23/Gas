@@ -167,7 +167,7 @@
 - **#564** (`claude/mac-gabbia-fetta5`, sotto-chat di M1, 27-12): fetta 5 dei comandi sul Mac, fetta di sicurezza, costruita sopra la #562. Contiene:
   - `modules/gabbia/proposta.py`: le modifiche di un lavoro diventano una PR pubblica, solo se l'operatore la chiede (`/proponi_…`, `python3 gas.py proponi g-… <impronta>`: vale solo per le modifiche con quella impronta). File nascosti, istruzioni per gli agenti, collegamenti e moduli che prendono il posto di altri non si propongono: agirebbero appena un agente scarica il ramo. Account GitHub di Gas separato con un suo fork, token classico col solo `public_repo` in `~/.config/gas/gas_github_token` (0600): può proporre, non mergiare, e Gas lo controlla prima di ogni uso. Sulle PR da fork CI e bot non girano: un agente la riprende in un ramo del repo;
   - i rilievi bassi dei secondi passaggi di M1 (S-1..S-4 della #562, S-1, S-2 e S-3 della #561) e della verifica esterna sulla #562 (`/blocca!`, pipe con nome);
-  - review #1130-G, #1131-G, #1132-G e #1134-G, tutte APPROVATO CON RISERVE senza ALTA o MEDIA; riserve tutte corrette, salvo quella sulla regola di merge (sotto). Verifica esterna su b0c50e7c (issuecomment-8121799481) APPROVATO CON RISERVE: V-1 BASSA (una chiave finta vicina alla riga cambiata faceva rifiutare la PR) e V-2..V-5 COSMETICHE, corrette; V-6 COSMETICA, limite dichiarato (durante `/proponi` il bot non legge altri messaggi). Verifica esterna su 4fdef3a0 (issuecomment-8165734287, due BASSE) e bot su b95d5827 (pullrequestreview-6536873066, una COSMETICA), APPROVATO CON RISERVE: corrette in 79284f04;
+  - review #1130-G, #1131-G, #1132-G e #1134-G, tutte APPROVATO CON RISERVE senza ALTA o MEDIA; riserve tutte corrette, salvo quella sulla regola di merge (sotto). Verifica esterna su b0c50e7c (issuecomment-8121799481) APPROVATO CON RISERVE: V-1 BASSA (una chiave finta vicina alla riga cambiata faceva rifiutare la PR) e V-2..V-5 COSMETICHE, corrette; V-6 COSMETICA (durante `/proponi` il bot non legge altri messaggi), corretta nella #567. Verifica esterna su 4fdef3a0 (issuecomment-8165734287, due BASSE) e bot su b95d5827 (pullrequestreview-6536873066, una COSMETICA), APPROVATO CON RISERVE: corrette in 79284f04;
   - **secondo passaggio di M1 su b95d5827** (issuecomment-8165894581) APPROVATO CON RISERVE: S-1 MEDIA (la PR poteva portare hook o collegamenti che agiscono al checkout), S-2 e S-3 BASSE, corrette in 79284f04. Review #1135-G APPROVATO CON RISERVE (merge di main), #1136-G APPROVATO CON RISERVE (una MEDIA in più, una cartella `json/` che gli hook caricano da soli, corretta prima del commit) e #1137-G APPROVATO CON RISERVE.
 
   Restano:
@@ -179,10 +179,11 @@
   - la sonda prova anche `::1`, socket Unix, indirizzo IP, altra porta e nome scambiato nel tunnel, dice chi cercare se la porta è occupata e nomina i resti da togliere a mano (S-2, S-3, S-4 e S-6 di M1 sulla #560);
   - le note del bot e della verifica esterna sulla #564 (528b5656), R-1137G-1 e le due del bot sulla #562 (25a12345);
   - review #1138-G e #1139-G APPROVATO CON RISERVE (una BASSA e due COSMETICHE, corrette), #1140-G APPROVATO;
-  - secondo passaggio di M1 su 9dd6ff71 (issuecomment-8169162289) APPROVATO CON RISERVE, due BASSE e una COSMETICA, corrette in c8d957a6: review #1141-G APPROVATO CON RISERVE (due COSMETICHE, corrette) e #1142-G APPROVATO.
+  - secondo passaggio di M1 su 9dd6ff71 (issuecomment-8169162289) APPROVATO CON RISERVE, due BASSE e una COSMETICA, corrette in c8d957a6: review #1141-G APPROVATO CON RISERVE (due COSMETICHE, corrette) e #1142-G APPROVATO;
+  - bot (pullrequestreview-6538522605) e verifica esterna (issuecomment-8170422405) su 76fd40d6 APPROVATO CON RISERVE, tre BASSE e tre COSMETICHE, corrette in 663bf546: la PR di Gas si prepara in un processo a parte, quindi `/ferma` e `/blocca` non aspettano più GitHub. Review #1143-G APPROVATO CON RISERVE (una BASSA e una COSMETICA, corrette) e #1144-G APPROVATO.
 
   Restano: CI, bot e verifica esterna sulla testa nuova; la conferma di M1 sulla S-1 della #564; la prova della sonda sul Mac («Da fare sul Mac»); S-5 di M1 sulla #560 (COSMETICA), al prossimo cambio di `lancia.sh`, perché chiede di reinstallare la gabbia.
-- **Altre PR aperte di altre chat** (via API, 29-12 alle 00:52 UTC; dettagli nelle loro righe e nei loro rami): #547, #548.
+- **Altre PR aperte di altre chat** (via API, 29-12 alle 02:05 UTC; dettagli nelle loro righe e nei loro rami): #547, #548.
 - **#413** (codex) sito TradeGasFX, solo documenti, ferma da novembre.
 
 ## Problemi dell'ambiente
