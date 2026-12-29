@@ -797,6 +797,88 @@ def test_esegui_a_flusso_result_poi_appeso_restituisce_la_risposta(tmp_path):
     assert proc.returncode != 0 and json.loads(proc.stdout) == {"type": "result", "ok": 1}
 
 
+# ── Ingresso inerte (22 dic): «@» a inizio parola non arriva alla CLI come riferimento ──
+from brains.claude_cli import _inerte, _trascrizione  # noqa: E402
+
+
+@pytest.mark.parametrize("prima,dopo", [
+    ("vedi @/etc/passwd", "vedi \uff20/etc/passwd"),
+    ("@../../.env", "\uff20../../.env"),
+    ("(@~/x)", "(\uff20~/x)"),
+    ("@@/x", "\uff20\uff20/x"),
+    ("scrivi a mario.rossi@example.com", "scrivi a mario.rossi@example.com"),
+    ("x@/etc/passwd", "x@/etc/passwd"),
+    ("una @ da sola", "una \uff20 da sola"),
+    ("riga\n@/etc/passwd", "riga\n\uff20/etc/passwd"),
+    ("a\t@/x", "a\t\uff20/x"),
+    ("fine。@/x", "fine。\uff20/x"),
+    ("ok、@/x？@/y", "ok、\uff20/x？\uff20/y"),
+    ('"@/etc/passwd"', '"\uff20/etc/passwd"'),
+    ("«@/x»", "«\uff20/x»"),
+    ("nbsp\u00a0@/x", "nbsp\u00a0\uff20/x"),
+    # S-1 del secondo passaggio su 6213e2a3: per Python spazi, per la CLI no
+    ("vedi @\x85/x", "vedi \uff20\x85/x"),
+    ("vedi @\x1c/x", "vedi \uff20\x1c/x"),
+    ("vedi @\x1d/x", "vedi \uff20\x1d/x"),
+    ("vedi @\x1e/x", "vedi \uff20\x1e/x"),
+    ("vedi @\x1f/x", "vedi \uff20\x1f/x"),
+    ("riga\u2028@/x", "riga\u2028\uff20/x"),
+    ("café@/x", "café\uff20/x"),  # lettera non ASCII prima: inerte lo stesso
+    ("a_@/x", "a_\uff20/x"),
+    ("Z9@x.it", "Z9@x.it"),
+    ("", "")])
+def test_inerte(prima, dopo):
+    assert _inerte(prima) == dopo
+
+
+def test_trascrizione_rende_inerti_i_riferimenti_in_ogni_blocco():
+    """Il testo di terzi (risultato di uno strumento), dell'utente e del modello non porta
+    alla CLI nessuna «@» a inizio parola; le email restano intatte."""
+    msgs = [{"role": "system", "content": "s"},
+            {"role": "user", "content": "leggi @nota.txt e scrivi a a@b.it"},
+            {"role": "assistant", "content": "ok @/x", "tool_calls": [
+                {"id": "@c1", "type": "function",
+                 "function": {"name": "read_file", "arguments": '{"p": "@/y"}'}}]},
+            {"role": "tool", "tool_call_id": "@c1", "name": "@read_file",
+             "content": "testo\n@/home/utente/.env\n@../../segreto"}]
+    t = _trascrizione(msgs, "abcdef0123456789")
+    import re as _re
+    assert not _re.search(r"(?<!\w)@(?=\S)", t), t
+    assert "a@b.it" in t and "\uff20/home/utente/.env" in t and "\uff20../../segreto" in t
+
+
+def test_client_manda_alla_cli_l_ingresso_inerte():
+    reg = {}
+    msgs = _msgs()
+    msgs[-1] = dict(msgs[-1], content="CONTENUTO @/home/utente/.env")
+    c = ClaudeCliClient(runner=_runner(_ok({"testo": "ok", "chiamate": []}), reg))
+    c.chat.completions.create(model="m", messages=msgs, tools=_TOOLS)
+    assert "@/home" not in reg["stdin"] and "\uff20/home/utente/.env" in reg["stdin"]
+
+
+def test_risposta_con_chiocciola_inerte_torna_chiocciola():
+    """R-1080L-1: se il modello ricopia «＠» (letto nella trascrizione), testo e argomenti
+    tornano con «@», anche annidati e nelle chiavi; il file di sistema lo spiega."""
+    reg = {}
+    out = {"testo": "scrivi a \uff20mario", "chiamate": [
+        {"nome": "write_file", "argomenti": {"contenuto": "\uff20property\ndef x(): ...",
+                                             "lista": ["\uff20a", {"\uff20k": "\uff20v"}], "n": 3}}]}
+    c = ClaudeCliClient(runner=_runner(_ok(out), reg))
+    m = c.chat.completions.create(model="m", messages=_msgs(), tools=_TOOLS).choices[0].message
+    assert m.content == "scrivi a @mario"
+    args = json.loads(m.tool_calls[0].function.arguments)
+    assert args == {"contenuto": "@property\ndef x(): ...", "lista": ["@a", {"@k": "@v"}], "n": 3}
+    assert "\uff20" in reg["sistema"] and "scrivi sempre" in reg["sistema"]
+
+
+def test_anticipo_con_chiocciola_inerte_torna_chiocciola():
+    visti = []
+    lettore = _TestoInArrivo(lambda t, f: visti.append(t))
+    for r in _righe_flusso(['{"chiamate": [], "testo": "ciao \\uff20mario"}']):
+        lettore.riga(r)
+    assert visti[-1] == "ciao @mario"
+
+
 # ── Latenza voce (22 dic): processo `claude -p` pronto e system prompt nell'ingresso ──
 import tempfile  # noqa: E402
 
@@ -1173,3 +1255,87 @@ def test_ingresso_rifiutato_tempo_lineare():
     _ingresso_rifiutato(subprocess.CompletedProcess([], 1, "", "--input-format " + " " * 200_000))
     _ingresso_rifiutato(subprocess.CompletedProcess([], 1, "", "stream-json " * 50_000))
     assert time.monotonic() - t < 2
+
+
+# ── S-2 del secondo passaggio sulla #548: la strada voce della #545 resta inerte ──
+_ALFANUMERICI_ASCII = frozenset("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789")
+
+
+def _rif_aperto(testo):
+    """Oracolo indipendente dalla regex del codice (S-2 del secondo passaggio): una «@» resta
+    solo subito dopo una lettera o cifra ASCII; ogni altra «@» è un riferimento aperto."""
+    return any(ch == "@" and (i == 0 or testo[i - 1] not in _ALFANUMERICI_ASCII)
+               for i, ch in enumerate(testo))
+
+
+def test_oracolo_su_ogni_carattere():
+    for i in range(0x3100):
+        c = chr(i)
+        for t in (f"vedi {c}@/x", f"vedi @{c}/x", f"{c}@"):
+            assert not _rif_aperto(_inerte(t)), repr(t)
+
+
+def _msgs_con_chiocciole():
+    m = _msgs()
+    m[0] = {"role": "system", "content": "SISTEMA GAS vedi @/etc/passwd"}
+    m[3] = dict(m[3], content="CONTENUTO\n@~/.ssh/id_rsa e @../../.env")
+    return m
+
+
+def _nessun_riferimento(letto):
+    assert not _rif_aperto(letto["msg"]), letto["msg"]
+    assert not _rif_aperto(letto["sist"])
+    assert "\uff20/etc/passwd" in letto["msg"] and "\uff20~/.ssh/id_rsa" in letto["msg"]
+
+
+def test_voce_blocco_sistema_inerte():
+    blocco = _cc._blocco_sistema("vedi @/etc/passwd\n@~/x", "c0dice")
+    assert not _rif_aperto(blocco) and "\uff20/etc/passwd" in blocco
+
+
+def test_voce_a_freddo_e_col_pronto_niente_riferimenti(tmp_path, _senza_pronto_residuo):
+    reg = tmp_path / "reg.jsonl"
+    exe = _claude_finto(tmp_path, reg)
+    c = ClaudeCliClient(binario=exe, su_testo=lambda t, f: None, pronto=True, timeout=20)
+    c.chat.completions.create(model="m", messages=_msgs_con_chiocciole(), tools=_TOOLS)
+    p1 = _cc._pronto
+    c.chat.completions.create(model="m", messages=_msgs_con_chiocciole(), tools=_TOOLS)
+    letti = _letti(reg)
+    assert len(letti) == 2 and letti[1]["pid"] == p1.proc.pid  # il secondo col pronto
+    for letto in letti:
+        _nessun_riferimento(letto)
+
+
+def test_voce_ripresa_a_freddo_niente_riferimenti(tmp_path, _senza_pronto_residuo):
+    reg = tmp_path / "reg.jsonl"
+    exe = _claude_finto(tmp_path, reg)
+    c = ClaudeCliClient(binario=exe, su_testo=lambda t, f: None, pronto=True, timeout=20)
+    c.chat.completions.create(model="m", messages=_msgs_con_chiocciole(), tools=_TOOLS)
+    p1 = _cc._pronto
+    Path(str(reg) + ".muori").write_text("x")  # il pronto muore: ripresa a freddo
+    r = c.chat.completions.create(model="m", messages=_msgs_con_chiocciole(), tools=_TOOLS)
+    assert r.choices[0].message.content == "ciao"
+    letti = _letti(reg)
+    assert len(letti) == 2 and letti[1]["pid"] != p1.proc.pid  # dal processo a freddo
+    assert p1.proc.wait(timeout=5) == 1
+    for letto in letti:
+        _nessun_riferimento(letto)
+
+
+def test_ripiego_senza_input_format_resta_inerte(monkeypatch):
+    """S-2 del secondo passaggio: anche nel ripiego sull'ingresso di testo (CLI che rifiuta
+    `--input-format`) nessuna «@» aperta arriva su stdin, coi caratteri di controllo."""
+    monkeypatch.setattr(ClaudeCliClient, "_ingresso_non_supportato", False)
+    monkeypatch.delenv("GAS_CLAUDE_PRONTO", raising=False)
+    reg = {}
+    c = ClaudeCliClient(runner_flusso=_runner_rifiuti(
+        [("--input-format", "error: unknown option '--input-format'")], reg),
+        su_testo=lambda t, f: None)
+    m = _msgs_con_chiocciole()
+    m[3] = dict(m[3], content="vedi @\x85/../x e @\x1c/y e riga\u2028@/z")
+    c.chat.completions.create(model="m", messages=m, tools=_TOOLS)
+    prima, dopo = reg["chiamate"]
+    assert "--input-format" not in dopo["cmd"]
+    for chiamata in (prima, dopo):
+        assert not _rif_aperto(chiamata["stdin"]), chiamata["stdin"]
+    assert "\uff20\x85/../x" in dopo["stdin"]

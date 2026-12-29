@@ -1,21 +1,35 @@
-# Ultimo report — 2026-12-22 → 2026-12-29 — ricerca sul web per Gas: proposta, fette 1-2, correzioni del secondo passaggio di M1 (PR #547)
+# Ultimo report — ingresso di `claude -p` reso inerte (fetta di sicurezza)
 
-## DECISIONI UMANE RICHIESTE
+**Data:** 2026-12-22 · **Chat:** sotto-chat latenza voce di M1 · **Ramo:** `claude/cli-ingresso-inerte`
 
-1. Merge della PR #547: fetta di sicurezza. M1 rifà il secondo passaggio su questo push, poi la regola di merge di CLAUDE.md §10 (l'operatore ha detto a M1 «mergia quando verdi»).
-2. Motore di ricerca (operatore): Brave Search API (proposto) o Tavily. Prezzo e termini vanno controllati sulle pagine ufficiali (link in `reports/proposta_ricerca_web.md`): dal container non si aprono.
-3. Chiave `GAS_BRAVE_API_KEY` in `~/Gas/.env`: segreto, la crea l'operatore (passi in `reports/stato_progetto.md`, «Da fare sul Mac»). Senza chiave Gas risponde «ricerca web non configurata».
+## Cosa ho fatto
 
-## Esito
+1. La verifica esterna sulla #545 ha trovato un problema PREESISTENTE: c'era già su main, non l'ha portato la #545. Riguarda come `claude -p` tratta una «@» a inizio parola nel testo che riceve su stdin. L'ho confermato con la CLI vera, sia nel testo scritto sia a voce. Il file di sistema non è toccato dal problema.
+2. Correzione in `brains/claude_cli.py`:
+   - in tutto il testo della trascrizione (utente, modello, risultati degli strumenti) ogni «@» non preceduta da una lettera o una cifra diventa «＠» (U+FF20). Gli indirizzi email restano intatti;
+   - nelle risposte, negli argomenti e nell'anticipo a voce «＠» torna «@», e il file di sistema lo spiega al modello.
+3. Prove con la CLI vera:
+   - dopo la correzione, 16 prove su 16 senza fuga;
+   - una copia di file con `@property` e `@mario_rossi` resta giusta.
+4. Test: `tests/test_unit_claude_cli.py` 89 passed (12 nuovi); con `test_unit_crm.py` 342 passed; kernel 1445 PASS, 0 FAIL.
+5. Revisore: #1080-L APPROVATO CON RISERVE (R-1080L-1 MEDIA: il modello poteva ricopiare la «＠», chiusa); #1083-L APPROVATO.
+6. Secondo passaggio di M1 (APPROVATO CON RISERVE, solo BASSE e COSMETICHE), richieste fatte:
+   - S-2: rimergiato main, che ora contiene la #545. Tenuti tutti e due i gruppi di test e aggiunti 3 test della strada voce, con «@» nel messaggio di sistema e in un risultato di strumento: `_blocco_sistema`, a freddo, col processo pronto, nella ripresa a freddo;
+   - S-1: dichiarato come limite nella docstring di `_di_nuovo_chiocciola` che ogni «＠» in uscita torna «@», anche quella già presente nel dato;
+   - S-3: aggiunti i casi a capo, tab, 。、？, virgolette e NBSP;
+   - S-4: versioni della CLI misurate (2.1.354, 2.1.355) accanto a `_RIFERIMENTO_CLI`;
+   - riscritta la frase del file di sistema, che conteneva «@» dopo «, senza nessuna «@».
+   Test: `tests/test_unit_claude_cli.py` 129 passed; kernel 1445 PASS, 0 FAIL. Revisore #1086-L: due note su un test, corrette.
+7. Secondo passaggio di M1 su 6213e2a3: BOCCIATO (https://github.com/Gasss23/Gas/pull/548#issuecomment-8082528532), S-1 ALTA riprodotta. Una «@» seguita da U+001C-U+001F o U+0085 restava aperta: per Python sono spazi, per la CLI no. L'ho riprodotta anch'io (CLI 2.1.358, API finta che registra la richiesta).
+   - Correzione: `_RIFERIMENTO_CLI = (?<![A-Za-z0-9])@`. Non guarda più cosa segue la «@» e lascia la «@» solo dopo una lettera o cifra ASCII: è più severa del suggerimento di M1.
+   - Prove con la CLI vera e l'API finta: 211 casi con la regola nuova, 0 fughe; anche le 62 lettere e cifre ASCII prima di una «@» non convertita, cioè le email, non leggono nulla. Sonda rilanciabile `reports/sonde_ingresso_cli.py`: controllo grezzo FUGA, 88 casi 0 fughe.
+   - S-2: oracolo nei test senza regex (`_rif_aperto`) provato su ogni carattere 0x0000-0x30FF prima e dopo la «@»; test del ripiego senza `--input-format`.
+   - Test: `tests/test_unit_claude_cli.py` 140 passed; kernel 1445 PASS, 0 FAIL. Revisore #1090-L.
+8. 29-12: rimergiato main e corretto il bot su 0c939adf, che aveva dato BOCCIATO per due motivi:
+   - V-1 ALTA: handoff-check rosso, perché l'ultimo verdetto nell'handoff citava una sola riga di codice. Nuovo giro del revisore, #1130-L APPROVATO, con le citazioni;
+   - V-2 BASSA: tolte le righe vecchie dallo stato.
+   Test: claude_cli 140 passed, kernel 1453 PASS, 0 FAIL.
 
-- **Proposta** (`reports/proposta_ricerca_web.md`): `FATTA`. Strada (b), strumenti di Gas dentro cancello e diario.
-- **Fetta 1 — `modules/web/cerca.py`** (1fc2b5d0): `FATTA`. Review #1071, #1072-WEB.
-- **Fetta 2 — `cerca_web` e `leggi_pagina` in `gas.py` e nel cancello** (734df8c1): `FATTA`. Review #1073, #1074-WEB.
-- **Correzioni** (947e24ef): `FATTA`. Secondo passaggio di M1: S-1 MEDIA chiusa (nomi, email, telefoni di rubrica e CRM, o dati personali, in query o URL → firma; contatti illeggibili → firma; test TWEBm, TWEBn, TWEBr), S-2 scadenza complessiva, S-3 URL dei risultati una volta sola e mai dopo una lettura non web, S-4 risultati di cerca_web non su disco (file e compressione; impronta della storia sulla forma da disco, test TWEBq), S-5. Verifica esterna e bot su 27243da1: V-1 (= S-4), V-2 (a capo), V-3 (separatori), V-4 (proposta), V-5 e V-2 del bot (base dei test) chiuse. Review #1075-WEB BOCCIATO (F-1: unione della storia tra processi rotta dall'oscuramento) → corretto; #1076-WEB APPROVATO CON RISERVE (solo cosmetiche).
-- **Merge di origin/main 2291c4be** (d4461ecc): `FATTA`. Conflitti solo nei report e nella memoria del revisore; review di merge #1077-WEB APPROVATO CON RISERVE (stato: «PR aperte» corrette). Kernel 1471 PASS, 0 FAIL.
-- **Fetta 3 — chiave sul Mac**: `DEFERITA` — decisioni 2 e 3.
+## Decisione dell'operatore
 
-## Anomalie
-
-- Riavvii del container tra il 22 e il 29-12: messaggi a M1 non partiti (richiesta di approvazione rimasta aperta); M1 ha sollecitato il 26 e il 29-12.
-- `tests/test_unit_web_browser.py::test_testo_scritto_dal_javascript` fallisce solo in questo container (bwrap non funziona qui).
+È una fetta di sicurezza. Il secondo passaggio di M1 l'aveva bocciata (S-1 ALTA). Ora la correzione è fatta e M1 rifà il secondo passaggio; se è OK, la mergia lui.

@@ -1,15 +1,12 @@
-# Diff di sessione — 2026-12-22 → 2026-12-29 — ricerca sul web per Gas (PR #547)
+# Diff della sessione — ingresso di `claude -p` reso inerte (2026-12-22)
 
-File toccati (`git diff --stat 2291c4be..HEAD`, base = main dopo il merge della #566, unito nel ramo il 29-12):
-
-- `reports/proposta_ricerca_web.md` (nuovo): proposta, confronto tra le strade a e b, motore e termini, disegno (con S-1, S-3, S-4 e la contaminazione della finestra), fette, decisioni.
-- `modules/web/cerca.py` (nuovo): `cerca_web` su Brave Search API, filtro dei dati personali, tetti e scadenza complessiva, esito NON FIDATO.
-- `tests/test_unit_web_cerca.py` (nuovo): 43 test zero rete.
-- `gas.py`: strumenti `cerca_web` e `leggi_pagina`, `_ricerca_web`, `_web_entro_tetto`, `_web_da_firmare` (S-1), eccezione degli URL dei risultati in `_libero_dopo_lettura` (una volta sola, decade dopo una lettura non web), `_per_disco` e `_WEB_NON_CONSERVATO` (risultati non su disco), impronta della storia sulla forma da disco, diario.
-- `modules/gate/gate.py`: `cerca_web` e `leggi_pagina` UNCERTAIN con argomenti stretti, in `UNTRUSTED_INPUT_TOOLS`.
-- `tests/test_unit_kernel.py`: blocco TWEB (a-r), round-trip §7.
-- `reports/stato_progetto.md`: PR #547, decisione 17, riserve, passo sul Mac; «PR aperte» allineate all'API.
-- `.claude/agents/memoria_revisore.md`: righe delle review #1071-#1077-WEB.
-- `reports/ultimo_report.md`, `reports/handoff.md`, `reports/diff_sessione.md`: report di fine task.
-
-Questo file si riscrive a ogni sessione; la storia completa sta in git.
+| File | Cosa è cambiato | Perché |
+|---|---|---|
+| `brains/claude_cli.py` | `_inerte` (regex `(?<!\w)@(?=\S)` → «＠») dentro `_senza_codice`, «@» tolta anche in `_attributo`; `_di_nuovo_chiocciola` su testo, argomenti e anticipo; frase nel file di sistema | Fetta di sicurezza (verifica esterna sulla #545) |
+| `brains/claude_cli.py` (26-12) | Regex `(?<![A-Za-z0-9])@` | S-1 ALTA del secondo passaggio (U+001C-U+001F, U+0085 dopo la «@») |
+| `reports/sonde_ingresso_cli.py` | Sonda con API finta e CLI vera | Prova rilanciabile |
+| `tests/test_unit_claude_cli.py` | 12 test nuovi; poi casi a capo/tab/。/virgolette/NBSP e 3 test della strada voce della #545 | Copertura; secondo passaggio di M1 (S-2, S-3) |
+| merge di `origin/main` (#545, #546) | Conflitti risolti: tenuti entrambi i gruppi di test, report del ramo | Riallineamento (S-2) |
+| `.claude/agents/memoria_revisore.md` | Righe #1080-L, #1083-L, #1086-L | Memoria del revisore |
+| `reports/bacheca.md`, `reports/stato_progetto.md` | Riga in bacheca, PR aperta | Coordinamento e stato |
+| `reports/ultimo_report.md`, `reports/handoff.md`, `reports/diff_sessione.md` | Log di sessione | Fine fetta |
