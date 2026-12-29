@@ -1581,7 +1581,12 @@ CHIAVE_NON_OPERATORE = "non_operatore"
 # un inoltro né un altro membro: contamina solo finché è nella finestra mobile (come nella
 # #505), non per tutta la sessione. Anche questa chiave non va ai provider.
 CHIAVE_MODIFICATO = "modificato_operatore"
-_SEGNI_INTERNI = (CHIAVE_SEGUITO_VOCE, CHIAVE_NON_OPERATORE, CHIAVE_MODIFICATO)
+# V-2 bot #542 (V1): la risposta di Gas data in un turno a voce (attivazione o seguito) porta
+# questa chiave: solo un «Vado?» DETTO a voce apre il via; uno scritto in un turno a testo no.
+# Non va ai provider.
+CHIAVE_DETTO_A_VOCE = "detto_a_voce"
+_SEGNI_INTERNI = (CHIAVE_SEGUITO_VOCE, CHIAVE_NON_OPERATORE, CHIAVE_MODIFICATO,
+                  CHIAVE_DETTO_A_VOCE)
 # M1 (18-12): detto UNA volta all'operatore quando la sessione diventa contaminata
 AVVISO_SESSIONE_CONTAMINATA = ("⚠ Da ora le azioni incerte vanno alla firma: nella conversazione "
                                "c'è un messaggio inoltrato o di un altro membro della chat. "
@@ -1604,6 +1609,67 @@ def _forma_storia_valida(storia: Any) -> bool:
 
 def _ha_seguito_voce(messaggi: List[Dict[str, Any]]) -> bool:
     return any(isinstance(m, dict) and m.get(CHIAVE_SEGUITO_VOCE) for m in messaggi)
+
+
+# V1 «dalla conversazione al progetto» (sotto-chat di M1, 20-12): a voce il compito in
+# sottofondo parte solo col sì dell'operatore al «Vado?» di Gas. Il sì lo riconosce il codice
+# (lista bianca di parole, frase intera), mai il modello: «sì, ma cambia il passo 2» NON è un sì.
+# V-3 bot #542 su 6bd38d67: «Vado?» deve CHIUDERE la parte detta (l'ultima domanda), così il sì
+# non risponde a un'altra domanda fatta dopo
+_DOMANDA_VIA = re.compile(r"\bvado\s*\?[\s\"'»”)]*$", re.IGNORECASE)
+# V-1 bot #542 su 6bd38d67: «perfetto» ed «esatto» da soli sono presa d'atto, non un via
+_PAROLE_SI = frozenset({"sì", "si", "vai", "ok", "okay", "procedi", "fallo", "certo", "parti",
+                        "avanti", "confermo", "d'accordo", "daccordo"})
+# V-2 bot #542 su 8de18abb: niente «grazie» (presa d'atto, non assenso: «ok grazie»)
+_PAROLE_CONTORNO = frozenset({"gas", "jarvis", "ehi", "hey", "ok", "dai", "pure", "va", "bene",
+                              "allora", "sì", "si", "benissimo", "ottimo", "perfetto", "esatto"})
+_PAROLE_SI_MAX = 6
+VIA_VOCE_MANCANTE = ("Operazione negata: a voce il compito in sottofondo parte solo dopo il "
+                     "sì dell'operatore al tuo «Vado?». Adesso NON è partito niente: ripeti in "
+                     "breve il piano a passi (al massimo 4) e chiudi con «Vado?».")
+
+
+def e_si_al_via(testo: Any) -> bool:
+    """V1: vero se il messaggio è SOLO un sì (es. «sì», «Gas, vai», «ok procedi», «va bene,
+    vai pure»): parole tutte in lista bianca, almeno una di assenso (o «va bene»), al più 6;
+    «grazie», «bene», «perfetto» o «esatto» da soli non sono un sì, né una frase con «?» o
+    cifre. Mai eccezioni."""
+    try:
+        testo = str(testo or "")
+        if re.search(r"[?\d]", testo):  # V-1 bot #542: «Sì?» è una domanda, «Sì, 2» una scelta
+            return False
+        parole = re.findall(r"[a-zàèéìòù']+", testo.lower().replace("’", "'"))
+        if not parole or len(parole) > _PAROLE_SI_MAX:
+            return False
+        return (all(p in _PAROLE_SI or p in _PAROLE_CONTORNO for p in parole)
+                and (any(p in _PAROLE_SI for p in parole)
+                     or ("va" in parole and "bene" in parole)))  # «bene» da solo no
+    except Exception:
+        return False
+
+
+def chiede_il_via(storia: Any) -> bool:
+    """V1: vero se l'ultimo messaggio della storia è una risposta di Gas DETTA a voce
+    (`CHIAVE_DETTO_A_VOCE`) che chiede «Vado?» (nessun messaggio dell'operatore dopo). Mai
+    eccezioni."""
+    try:
+        for m in reversed(storia or []):
+            if not isinstance(m, dict) or m.get("role") == "tool":
+                continue
+            if m.get("role") != "assistant":
+                return False
+            if not m.get(CHIAVE_DETTO_A_VOCE):  # V-2 bot #542: solo un «Vado?» detto a voce
+                return False
+            testo = m.get("content")
+            if isinstance(testo, str) and testo.strip():
+                # R-1047S-1: conta solo la parte detta a voce (prima della riga vuota): un
+                # «Vado?» nel dettaglio a schermo non è stato chiesto all'operatore
+                detta = re.split(r"\n[ \t]*\n", testo, maxsplit=1)[0]
+                return bool(_DOMANDA_VIA.search(detta.strip()))
+            return False
+        return False
+    except Exception:
+        return False
 
 
 def _ha_non_operatore(messaggi: List[Dict[str, Any]]) -> bool:
@@ -2755,6 +2821,13 @@ class GasKernel:
         if name: entry["name"] = name
         self.history.append(entry)
 
+    def annulla_via(self) -> None:
+        """R-1049S-2 (V1): un seguito a cui Gas ha risposto senza scriverlo nella storia (per
+        esempio «ripetimelo dicendo prima Hey Jarvis») può aver cambiato il piano: il «Vado?»
+        rimasto nella storia non vale più finché Gas non dà una risposta nuova a voce. Solo in
+        memoria (un riavvio lo dimentica). Mai eccezioni."""
+        self._via_annullato = True
+
     def registra_seguito(self, domanda: str, risposta: str) -> bool:
         """V15 punto 1 (sì dell'operatore via M1, 6 nov; V-1 (a) bot #339): un turno di
         seguito (effimero) che il chiamante ha giudicato RIVOLTO a Gas entra nella storia vera
@@ -2771,6 +2844,8 @@ class GasKernel:
             # R-682-1-M2: segnati, così i turni che li hanno in finestra vanno solo al forte
             self.history[-2][CHIAVE_SEGUITO_VOCE] = True
             self.history[-1][CHIAVE_SEGUITO_VOCE] = True
+            self.history[-1][CHIAVE_DETTO_A_VOCE] = True  # V1: il seguito è sempre a voce
+            self._via_annullato = False  # R-1049S-2: una risposta nuova, il via la segue
             return self._save_history(fine_turno=True)
         except Exception as e:
             logging.warning("registra_seguito: storia non aggiornata: %s", e)
@@ -6335,6 +6410,12 @@ class GasKernel:
         if not firmata and not getattr(self, "_turno_sottofondo", False):
             return ("Operazione negata: in_sottofondo esiste solo nei turni dell'operatore "
                     "(voce, Telegram, terminale).")
+        if not firmata and getattr(self, "_turno_voce", False):
+            # V1 (sotto-chat di M1, 20-12): a voce prima il piano e il «Vado?», poi il sì
+            # dell'operatore in un suo turno; un compito per ogni sì
+            if not getattr(self, "_via_voce", False):
+                return VIA_VOCE_MANCANTE
+            self._via_voce = False
         if not _rung_disponibile("claude-cli", "GAS_CLAUDE_CLI"):
             return ("Operazione negata: il cervello forte è spento (GAS_CLAUDE_CLI): niente "
                     "compiti in sottofondo. Dillo all'operatore.")
@@ -6876,6 +6957,11 @@ class GasKernel:
         self._turno_voce = bool(voce and not effimero)
         # Prova M1 (17-12): in_sottofondo nei turni dell'operatore, a voce e a testo
         self._turno_sottofondo = self._sottofondo_offerto(effimero)
+        # V1 (sotto-chat di M1, 20-12): a voce in_sottofondo solo se QUESTO messaggio
+        # dell'operatore è un sì al «Vado?» dell'ultima risposta di Gas (lo decide il codice)
+        self._via_voce = bool(self._turno_voce and self._turno_sottofondo
+                              and e_si_al_via(user_prompt) and chiede_il_via(self.history)
+                              and not getattr(self, "_via_annullato", False))
         self._turno_dal_operatore = mittente_operatore is True
         self._turno_non_operatore = mittente_operatore is False
         self._turno_modificato = bool(messaggio_modificato) and self._turno_non_operatore
@@ -7425,6 +7511,9 @@ class GasKernel:
                             # continua il loop per ottenere la risposta finale
                         elif msg.content:
                             self._add_to_history("assistant", content=msg.content)
+                            if getattr(self, "_turno_voce", False):  # V-2 bot #542
+                                self.history[-1][CHIAVE_DETTO_A_VOCE] = True
+                                self._via_annullato = False  # R-1049S-2
                             _salva()
                             _turno_provider = name  # Fetta B: provider che ha prodotto la risposta
                             _turno_final = True
@@ -7992,6 +8081,38 @@ def doctor(root_dir: Optional[str] = None) -> int:
               f"{detail} — mode={sb_mode}"
               + (" (run_command bloccato)" if sb_mode == "os_strict"
                  else " (fallback sandbox applicativa)"))
+
+    # 6b. Gabbia dei comandi sul Mac (fette 2a e 2b, reports/proposta_comandi_mac.md): sonda VERA
+    # (modules/gabbia.sonda), solo su macOS. run_command non è offerto al modello, quindi una
+    # gabbia non installata è un avviso. FAIL se quella installata è diversa dal repo (S-1 di M1:
+    # dopo un pull che la cambia va rilanciato l'installatore) o se c'è ma una prova non passa (S-5
+    # di M1 su 0b604d82: una gabbia bucata non è un avviso). «Non provata» (un lavoro in corso, un
+    # comando senza risposta) resta un avviso. La sonda lavora sulla cartella del codice, non su quella da cui si
+    # lancia il doctor.
+    allineata_gabbia, non_provata = None, "non provata"
+    try:
+        from modules.gabbia import installazione_allineata as _installazione_allineata
+        from modules.gabbia import NON_PROVATA as non_provata
+        from modules.gabbia import sonda as _sonda_gabbia
+        ok_gabbia, det_gabbia = _sonda_gabbia()
+        if sys.platform == "darwin":
+            allineata_gabbia = _installazione_allineata()
+    except Exception as e:  # §9: il doctor non cade per la gabbia
+        ok_gabbia, det_gabbia = False, f"sonda non eseguita: {type(e).__name__}"
+    if sys.platform != "darwin":
+        check("Gabbia Mac", "Seatbelt + utente separato", "OK", "non usata: non è macOS")
+    elif ok_gabbia:
+        check("Gabbia Mac", "Seatbelt + utente separato", "OK", det_gabbia)
+    elif allineata_gabbia is False:
+        check("Gabbia Mac", "Seatbelt + utente separato", "FAIL",
+              "gabbia installata diversa da scripts/gabbia (o riferimento non leggibile) — da "
+              "~/Gas aggiornato a main rilancia: sudo bash scripts/gabbia/installa.sh <utente-di-gas>")
+    elif allineata_gabbia and not det_gabbia.startswith(non_provata):
+        check("Gabbia Mac", "Seatbelt + utente separato", "FAIL",
+              f"installata ma non in regola: {det_gabbia}")
+    else:
+        check("Gabbia Mac", "Seatbelt + utente separato", "WARN",
+              det_gabbia + ("" if allineata_gabbia else " — installazione: scripts/gabbia/LEGGIMI.md"))
 
     # 7. Manutenzione snapshot (TASK C) — SOLO REPORT, nessuna azione distruttiva.
     # Un `git gc` è IRREVERSIBILE (potrebbe spazzare gli oggetti degli snapshot

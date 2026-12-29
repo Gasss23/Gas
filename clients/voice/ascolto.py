@@ -61,6 +61,12 @@ Variabili d'ambiente (lette anche da .env nella root di Gas):
     GAS_ASCOLTO_SILENZIO   — secondi di silenzio che chiudono la richiesta (default 0.8)
     GAS_ASCOLTO_INTERRUZIONE — 0 = la parola non interrompe Gas mentre parla (default 1)
     GAS_ASCOLTO_CONFERMA   — 0 = dopo la parola solo il bip, senza «Sì, signore?» (default 1)
+    GAS_ASCOLTO_SENTITO    — suono locale «ho sentito» a fine richiesta, prima dell'invio:
+                             vuoto o 1/on/si/yes/true = Pop (default); 0/no/off/false/spento =
+                             spento; un nome
+                             semplice ([A-Za-z0-9_-]) di /System/Library/Sounds oppure un
+                             percorso assoluto. Valore non valido o file mancante → spento,
+                             con una riga nel log
     GAS_ASCOLTO_SOGLIA_INTERRUZIONE — soglia della parola mentre Gas parla, 0-1 (default 0.8;
                              con la verifica della voce attiva: la soglia della parola)
     GAS_ASCOLTO_BLOCCHI_INTERRUZIONE — blocchi di fila per interrompere Gas, 1-5 (default 3;
@@ -75,6 +81,12 @@ Variabili d'ambiente (lette anche da .env nella root di Gas):
                              alla verifica, 0.05-0.9 (default 0.25)
     GAS_ASCOLTO_FASI       — modelli della parola sfalsati sulla griglia da 80 ms, 1-4
                              (default 4 con la verifica della voce attiva, 1 senza)
+
+Tasto (affidabilità, M1 24-12): il segnale SIGUSR1 apre una conversazione senza la parola
+di attivazione, come se fosse stata detta (conferma o bip, poi la richiesta). Dalla
+scorciatoia del Mac: `launchctl kill SIGUSR1 gui/$(id -u)/com.gas.ascolto`. Solo nel primo
+istante dell'avvio (prima che il tasto sia pronto, cioè prima di caricare i modelli) il
+segnale ferma l'ascolto, e launchd lo riavvia.
 
 Fail-safe §9: server giù o errore → bip di errore e si torna in ascolto; microfono che
 cade → nuovo tentativo dopo qualche secondo; nessuna eccezione esce dal ciclo.
@@ -239,6 +251,12 @@ COMANDI = ("fine", "pausa")   # valori di X-Gas-Comando che il client conosce
 # parola, per quella risposta l'interruzione si spegne (resta il Terminale o la fine).
 PAROLA_NEL_TESTO = re.compile(r"\bjarvis\b|\b(?:hey|ehi|ehy)\s+gas\b", re.IGNORECASE)
 ATTESA_VOCE_S = 5.0          # dopo la parola, se non parli entro questo tempo si torna in attesa
+# Affidabilità (M1, 24-12, caso del 24-12 00:56: parola a 0,72, poi «torno ad aspettare» 8 s
+# dopo senza «richiesta registrata»): i blocchi di silenzio ASSOLUTO (microfono che dà solo
+# zeri, per esempio mentre o subito dopo che suona la conferma) non consumano l'attesa della
+# voce: chi parla appena il microfono torna non si perde. Tetto: al massimo MUTO_ATTESA_MAX_S
+# di zeri in più, poi la richiesta si perde col motivo «microfono muto».
+MUTO_ATTESA_MAX_S = 5.0
 INIZIO_VOCE_S = 0.24         # voce continua che apre un turno nella finestra (3 blocchi)
 MICROFONO_MUTO_S = 10.0      # tutto a zero per così tanto → avviso (permesso del microfono?)
 RIPROVA_MICROFONO_S = 5.0
@@ -265,6 +283,15 @@ RIPRODUZIONE_MAX_S = 600.0   # una frase non suona più di così (come il vecchi
 BUONI_PER_AZZERARE = 125     # blocchi buoni di fila (10 s) prima di dire «di nuovo a posto»
 _BIP_OK = "/System/Library/Sounds/Tink.aiff"
 _BIP_ERRORE = "/System/Library/Sounds/Basso.aiff"
+# Latenza voce (22 dic, M1: «troppi secondi» prima della risposta): appena la richiesta è
+# chiusa (cioè dopo GAS_ASCOLTO_SILENZIO di silenzio, 0,8 s di default) suona in locale un
+# suono breve «ho sentito», senza aspettare server né cervello, così l'operatore sa subito che
+# Gas sta rispondendo. GAS_ASCOLTO_SENTITO: vuoto = Pop; 0/no
+# = spento; un nome dei suoni di sistema (Tink, Pop, Morse…) o un percorso assoluto.
+_SUONI_SISTEMA = "/System/Library/Sounds"
+SENTITO_PREDEFINITO = "Pop"
+SENTITO_VOLUME = "0.5"       # afplay -v: metà volume, è solo un cenno
+SENTITO_MAX_S = 3.0          # il suono non dura più di così (poi afplay si ferma)
 _HOST_LOCALI = ("127.0.0.1", "localhost", "::1")
 
 # Fetta 39 (chat Mani, richiesta di M1): risposta «a pezzi» del server voce (righe JSON
@@ -453,8 +480,14 @@ class Ascolto:
                  dorme: Callable[[float], None] = time.sleep,
                  blocchi_parola: int = 1, coda_eco_s: float = 0.0,
                  subito_s: float = 0.0,
-                 blocchi_interruzione: Optional[int] = None) -> None:
+                 blocchi_interruzione: Optional[int] = None,
+                 sentito: Callable[[], None] = lambda: None,
+                 tasto: Optional["Tasto"] = None) -> None:
         self.blocchi = blocchi
+        # Affidabilità (M1, 24-12), fetta (c): il «tasto» (SIGUSR1 dalla scorciatoia del Mac)
+        # apre una conversazione senza la parola di attivazione, come se fosse stata detta
+        self.tasto = tasto
+        self.da_tasto = False
         self.rilevatore = rilevatore
         self.invia = invia
         self.riproduci = riproduci
@@ -481,6 +514,8 @@ class Ascolto:
         self.soglia_interruzione = soglia_interruzione
         # Fetta 42: l'audio di «Sì, signore?» (None = non pronto o spento → bip)
         self.conferma = conferma
+        # latenza voce: suono locale «ho sentito» a fine richiesta (main: GAS_ASCOLTO_SENTITO)
+        self.sentito = sentito
         self.dorme = dorme
         self.interrotto = False   # l'ultimo turno è stato interrotto dalla parola
         # Fetta 43 parte 2: i turni di seguito vanno al server con X-Gas-Seguito: 1
@@ -509,6 +544,7 @@ class Ascolto:
         try:
             b = next(self.blocchi)
         except StopIteration:
+            self.flusso_finito = True
             return None
         self._blocchi_letti += 1
         # Microfono tutto a zero a lungo: di solito manca il permesso di macOS.
@@ -533,10 +569,16 @@ class Ascolto:
         quasi_blocchi = 0    # blocchi di quella salita
         quasi_sopra = 0      # bot #377 V-1: blocchi di fila sopra soglia più lunghi della salita
         self.picchi_scartati = 0
+        self.da_tasto = False
         while True:
             b = self._prossimo()
             if b is None:
                 return False
+            if self.tasto is not None and self.tasto.premuto:
+                self.tasto.premuto = False
+                self.da_tasto = True
+                self.punteggio_parola = 0.0
+                return True
             try:
                 punteggio = float(self.rilevatore(b))
             except Exception as e:  # §9: un errore del modello non ferma l'ascolto
@@ -669,6 +711,9 @@ class Ascolto:
         voce = len(presi) >= blocchi_per(INIZIO_VOCE_S)
         if not voce:
             presi = []
+        # Affidabilità (M1, 24-12): perché la richiesta si perde, solo numeri per il log
+        self.attesa_persa = {"esito": "", "blocchi": 0, "muti": 0, "forti": 0, "max": 0.0}
+        muti_attesa = 0
         silenzio = attesa = 0
         max_silenzio, max_attesa = blocchi_per(self.silenzio_s), blocchi_per(attesa_s)
         # V-1 bot su 179d05c: dopo una parola sentita qui non c'è il bip, quindi chi aspetta
@@ -683,6 +728,8 @@ class Ascolto:
         while len(presi) < blocchi_per(max_s):
             b = self._prossimo()
             if b is None:
+                if not voce:
+                    self.attesa_persa["esito"] = "flusso del microfono finito"
                 break
             if rileva_parola and self._parola_nel_blocco(b):
                 # «Hey Jarvis, …» detto nella finestra: è una richiesta con la parola, il
@@ -696,16 +743,32 @@ class Ascolto:
                     presi.append(b)
                     silenzio, dopo_parola, forti_dopo, dal_la_parola = 0, True, 0, 0
                     continue
-            forte = rms(b) >= self.voce_rms
+            volume = rms(b)
+            forte = volume >= self.voce_rms
             if not voce:
+                st = self.attesa_persa
+                st["blocchi"] += 1
+                st["max"] = max(st["max"], volume)
+                if forte:
+                    st["forti"] += 1
                 # R-615-6: la voce comincia con INIZIO_VOCE_S di fila, come nella finestra
                 # (un clic non apre una richiesta); il silenzio prima non si manda.
                 presi = presi + [b] if forte else []
                 if len(presi) >= blocchi_per(INIZIO_VOCE_S):
                     voce = True
                     continue
+                if len(b) and not any(b):
+                    # microfono muto (solo zeri): non consuma l'attesa, fino a un tetto
+                    st["muti"] += 1
+                    muti_attesa += 1
+                    if muti_attesa >= blocchi_per(MUTO_ATTESA_MAX_S):
+                        st["esito"] = ("microfono muto (solo silenzio assoluto) per %.0f s"
+                                       % MUTO_ATTESA_MAX_S)
+                        return None
+                    continue
                 attesa += 1  # R-616-2: l'attesa conta ogni blocco, anche i rumori brevi
                 if attesa >= max_attesa:
+                    st["esito"] = "nessuna voce entro %.0f s" % attesa_s
                     return None
                 continue
             presi.append(b)
@@ -729,8 +792,23 @@ class Ascolto:
             if silenzio >= (max_attesa if dopo_parola else max_silenzio):
                 break
         if not confermata:
+            # difensivo (V-3 verifica esterna #555): l'unico chiamante con subito=True richiama
+            # subito registra(), che riparte da zero, quindi oggi questo esito non arriva al log
+            self.attesa_persa["esito"] = "dopo la parola solo un attimo di voce (non confermata)"
             return None
         return presi if voce else None
+
+    def _motivo_perso(self) -> str:
+        """Perché l'ultima `registra` non ha dato una richiesta: solo numeri (mai audio)."""
+        st = getattr(self, "attesa_persa", None) or {}
+        esito = st.get("esito") or "motivo sconosciuto"
+        if not st.get("blocchi"):
+            return esito
+        soglia = self.voce_rms if self.voce_rms > 0 else 1.0
+        return ("%s: %.1f s ascoltati, di cui %.1f s di silenzio assoluto, %d blocchi sopra "
+                "la soglia della voce ma mai %d di fila, volume max %.1f× la soglia"
+                % (esito, st["blocchi"] * SEC_BLOCCO, st.get("muti", 0) * SEC_BLOCCO,
+                   st.get("forti", 0), blocchi_per(INIZIO_VOCE_S), st.get("max", 0.0) / soglia))
 
     def aspetta_voce(self) -> Optional[List[Blocco]]:
         """Finestra dopo la risposta: blocchi di inizio voce se parli entro
@@ -780,6 +858,10 @@ class Ascolto:
         # (invio, server, prima frase pronta). Solo una riga INFO nel log dell'ascolto, per
         # misurare dal vero sul Mac dove si perde tempo; non cambia il comportamento.
         t0 = time.monotonic()
+        try:
+            self.sentito()  # subito, prima di server e cervello: «ho sentito»
+        except Exception as e:  # §9: senza suono la richiesta parte lo stesso
+            log.warning("suono «ho sentito» non riprodotto (%s)", type(e).__name__)
         try:
             esito = (self.invia_seguito if seguito else self.invia)(in_wav(blocchi))
             ok, risposta, motivo = esito[0], esito[1], esito[2]
@@ -984,9 +1066,13 @@ class Ascolto:
     def conversazione(self) -> None:
         """Dopo la parola: «Sì, signore?» (o il bip), richiesta, risposta, poi la finestra
         per continuare."""
-        log.info("parola di attivazione (punteggio %.2f, picchi corti scartati prima: %d)",
-                 self.punteggio_parola, self.picchi_scartati)
-        subito = self._voce_subito()
+        if self.da_tasto:
+            log.info("tasto: conversazione senza la parola di attivazione")
+        else:
+            log.info("parola di attivazione (punteggio %.2f, picchi corti scartati prima: %d)",
+                     self.punteggio_parola, self.picchi_scartati)
+        # col tasto niente «voce subito» (la parola non c'è): conferma o bip, poi la richiesta
+        subito = None if self.da_tasto else self._voce_subito()
         if subito:
             # «Hey Jarvis, che ore sono» d'un fiato: niente conferma (coprirebbe la richiesta
             # e andrebbe buttata), si registra da qui. Non suona niente, quindi niente eco.
@@ -1004,6 +1090,10 @@ class Ascolto:
             self._conferma_o_bip()
             self._svuota()  # il bip o la conferma non devono finire nella richiesta
             richiesta = self.registra()
+        if richiesta is None:
+            # Affidabilità (M1, 24-12): una richiesta persa dopo la parola dice SEMPRE perché
+            log.info("richiesta persa dopo %s: %s",
+                     "il tasto" if self.da_tasto else "la parola", self._motivo_perso())
         turni = 0
         seguito = False   # il primo turno viene dalla parola di attivazione
         while richiesta is not None:
@@ -1032,14 +1122,21 @@ class Ascolto:
                 # seguito spenti (max_turni=1, default di main): «Hey Jarvis» detto mentre
                 # Gas parla è la parola vera (soglia 0,8), non il parlato della stanza.
                 if turni >= max(self.max_turni, TURNI_CON_INTERRUZIONE):
+                    log.info("conversazione chiusa: tetto delle interruzioni raggiunto")
                     break
                 self._azzera()
                 self._bip("ok")
                 self._svuota()
                 seguito = False   # dopo la parola il turno non è «di seguito»
                 richiesta = self.registra()
+                if richiesta is None:  # R-1059S-2: anche dopo un'interruzione si dice perché
+                    log.info("richiesta persa dopo l'interruzione: %s", self._motivo_perso())
                 continue
-            if self.chiudi or not riuscito or turni >= self.max_turni:
+            if self.chiudi or not riuscito:
+                break
+            if turni >= self.max_turni:
+                log.info("conversazione chiusa: tetto dei turni senza ripetere la parola "
+                         "raggiunto (GAS_VOICE_MAX_TURNI=%d)", self.max_turni)
                 break
             self.parola_nella_finestra = False
             # R-680-1: il rilevatore ha appena sentito la voce di Gas (soglia dell'interruzione):
@@ -1048,6 +1145,15 @@ class Ascolto:
             self._azzera()
             inizio = self.aspetta_voce()
             if inizio is None:
+                # V-2 verifica esterna #555: il motivo vero (finestra spenta, microfono chiuso)
+                if self.finestra_s <= 0:
+                    log.info("conversazione chiusa: finestra di seguito spenta "
+                             "(GAS_VOICE_FINESTRA=0)")
+                elif getattr(self, "flusso_finito", False):
+                    log.info("conversazione chiusa: il microfono si è chiuso nella finestra")
+                else:
+                    log.info("conversazione chiusa: nessuna voce nella finestra di %.0f s",
+                             self.finestra_s)
                 break
             richiesta = self.registra(
                 inizio, rileva_parola=not self.parola_nella_finestra,
@@ -1071,14 +1177,61 @@ class Ascolto:
 
     def gira(self) -> None:
         """Ciclo principale: torna quando il flusso dei blocchi finisce."""
+        if self.tasto is not None:
+            # V-4 verifica esterna #555: un tasto premuto mentre il microfono non c'era (fra
+            # un tentativo e l'altro) non apre una registrazione inattesa al ritorno
+            self._spegni_tasto("prima che l'ascolto fosse pronto")
         while self.aspetta_parola():
             try:
                 self.conversazione()
             except Exception as e:  # §9: un turno rotto non spegne l'ascolto
                 log.warning("conversazione interrotta (%s)", type(e).__name__)
+            finally:
+                if self.tasto is not None:
+                    # il tasto premuto durante la conversazione non ne apre un'altra, anche se
+                    # la conversazione si è rotta (R-1062S-2)
+                    self._spegni_tasto("durante la conversazione")
+
+    def _spegni_tasto(self, quando: str) -> None:
+        """Spegne il tasto; se era premuto lo dice nel log (V-2 verifica esterna #555 su
+        d1b02482: una pressione scartata non sparisce in silenzio)."""
+        if self.tasto is not None and self.tasto.premuto:
+            self.tasto.premuto = False
+            log.info("tasto premuto %s: ignorato (premilo di nuovo quando Gas aspetta)", quando)
 
 
 # ─────────────────────────────────────────── parti vere (Mac) ──
+
+class Tasto:
+    """Fetta (c): il tasto premuto. R-1062S-1: il gestore del segnale fa SOLO un'assegnazione
+    (niente Event né lock: un lock preso dal gestore mentre il ciclo lo tiene blocca l'ascolto
+    per sempre). Lo legge e lo spegne il ciclo dell'ascolto; una pressione che arriva proprio
+    fra la lettura e lo spegnimento si perde (si ripreme), mai uno stallo."""
+    def __init__(self) -> None:
+        self.premuto = False
+
+    def premi(self, *_: object) -> None:
+        self.premuto = True
+
+
+def installa_tasto() -> Optional[Tasto]:
+    """Fetta (c): SIGUSR1 preme il tasto, che apre una conversazione senza la parola. None se
+    il segnale non c'è o non si può installare (§9: l'ascolto va lo stesso). Si installa come prima
+    cosa in main (V-5 verifica esterna #555); prima di allora un SIGUSR1 ferma il processo e
+    launchd lo riavvia (R-1062S-3)."""
+    import signal
+    sig = getattr(signal, "SIGUSR1", None)
+    if sig is None:
+        return None
+    evento = Tasto()
+    try:
+        signal.signal(sig, evento.premi)
+    except (ValueError, OSError) as e:
+        log.warning("tasto non disponibile (%s): solo la parola di attivazione",
+                    type(e).__name__)
+        return None
+    return evento
+
 
 class _NienteRedirect(urllib.request.HTTPRedirectHandler):
     """R-615-2: nessun redirect, così il Bearer non va mai su un altro host."""
@@ -1414,6 +1567,54 @@ def riproduci_afplay(audio: bytes) -> RiproduzioneAfplay:
     """Avvia la frase di Gas e torna subito: il ciclo dell'ascolto la segue con `finita()`
     e la ferma con `ferma()` (fetta 41)."""
     return RiproduzioneAfplay(audio)
+
+
+def suono_sentito(valore: Optional[str] = None) -> Optional[str]:
+    """Il file del suono «ho sentito» da GAS_ASCOLTO_SENTITO, o None se spento o assente.
+    Un nome vale solo se è un nome semplice (lettere, cifre, trattini): niente percorsi
+    relativi; un percorso deve essere assoluto e un file che esiste."""
+    v = (os.environ.get("GAS_ASCOLTO_SENTITO", "") if valore is None else valore).strip()
+    if v.lower() in ("0", "no", "off", "false", "spento"):
+        return None
+    # V-2 ve #546: «acceso» come nelle altre variabili dell'ascolto (1/0) vale il Pop
+    if not v or v.lower() in ("1", "on", "si", "sì", "yes", "true", "acceso"):
+        v = SENTITO_PREDEFINITO
+    if os.path.isabs(v):
+        percorso = v
+    elif re.fullmatch(r"[A-Za-z0-9_-]{1,40}", v):
+        percorso = os.path.join(_SUONI_SISTEMA, f"{v}.aiff")
+    else:
+        log.warning("GAS_ASCOLTO_SENTITO non valido: suono «ho sentito» spento")
+        return None
+    if not os.path.isfile(percorso):
+        # R-1074L-3: il motivo nel log (il valore lo sceglie l'operatore, niente segreti)
+        log.warning("suono «ho sentito»: file %s non trovato, suono spento", percorso)
+        return None
+    return percorso
+
+
+def suona_senza_aspettare(percorso: str) -> None:
+    """Fa partire afplay e torna SUBITO (la richiesta parte intanto). Un thread lo aspetta
+    al più SENTITO_MAX_S e poi lo ferma, così non restano processi."""
+    proc = subprocess.Popen(["afplay", "-v", SENTITO_VOLUME, percorso],
+                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+    def aspetta() -> None:
+        try:
+            proc.wait(timeout=SENTITO_MAX_S)
+        except subprocess.TimeoutExpired:
+            proc.kill()
+            proc.wait()
+    threading.Thread(target=aspetta, name="gas-sentito", daemon=True).start()
+
+
+def sentito_dall_ambiente() -> Callable[[], None]:
+    """Il callable da dare ad Ascolto: suona il suono «ho sentito», o non fa niente."""
+    percorso = suono_sentito()
+    if percorso is None:
+        log.info("suono «ho sentito» spento")
+        return lambda: None
+    return lambda: suona_senza_aspettare(percorso)
 
 
 def bip_di_sistema(tipo: str) -> None:
@@ -1861,6 +2062,9 @@ def _scrivi_regolazioni(r: Dict[str, Any], verifica: Optional[Verifica] = None) 
 
 def main() -> int:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+    # V-5 verifica esterna #555: il gestore del tasto prima di tutto (caricamento dei modelli
+    # compreso), così un SIGUSR1 nei primi secondi non ferma l'ascolto
+    tasto = installa_tasto()
     _carica_dotenv(_GAS_ROOT)
     token = os.environ.get("GAS_VOICE_TOKEN", "").strip()
     if not token:
@@ -1910,6 +2114,10 @@ def main() -> int:
                 conferma = Conferma(lambda: scarica_conferma(url, sessione))
             except Exception as e:  # §9 (R-671-5): senza conferma resta il bip
                 log.warning("conferma non avviata (%s): solo bip", type(e).__name__)
+        sentito = sentito_dall_ambiente()
+        if tasto is not None:
+            log.info("tasto pronto: launchctl kill SIGUSR1 gui/$(id -u)/com.gas.ascolto apre "
+                     "una conversazione senza la parola")
         log.info("ascolto pronto: parola «%s», server %s", descrivi_modello(chiesto, usato), url)
         log.info("verifica della voce: %s", verifica.descrivi())
         regolazioni = _regolazioni(verifica, modello)
@@ -1922,7 +2130,7 @@ def main() -> int:
                         svuota=mic.svuota, azzera_rilevatore=azzera,
                         coda_eco_s=CODA_ECO_S, subito_s=SUBITO_S,
                         invia_seguito=invia_seguito, conferma=conferma,
-                        **regolazioni).gira()
+                        sentito=sentito, tasto=tasto, **regolazioni).gira()
             except Exception as e:  # §9: microfono staccato o simili → si riprova
                 log.warning("microfono non disponibile (%s): riprovo tra %d s",
                             type(e).__name__, int(RIPROVA_MICROFONO_S))

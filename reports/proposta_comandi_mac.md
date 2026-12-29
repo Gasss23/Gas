@@ -80,12 +80,15 @@ già raccomandato il 9/11: prima si prova la gabbia sui test.
   - il comando che uccide tutti i processi di quell'utente (per i tetti e per lo STOP);
   - il passaggio della copia all'utente separato. Cambiare il proprietario di una cartella chiede
     l'amministratore, e l'utente separato non può copiare da solo `~/Gas`, che gli è vietata. Le
-    strade possibili sono tre, e la scelta si fa e si prova nella fetta 2:
-    - un terzo permesso fisso;
-    - un gruppo condiviso con permessi dichiarati;
-    - un pacchetto del repo (`git bundle`) lasciato nella cartella condivisa e clonato dall'utente
-      separato dentro la gabbia.
-  Tutto il resto è vietato. I passi esatti si scrivono e si provano nella fetta 2.
+    strade possibili erano tre (un terzo permesso fisso, un gruppo condiviso, un pacchetto
+    `git bundle`). **Scelta nella fetta 2a: il gruppo condiviso** (`gasgabbia`, con l'utente di Gas
+    e l'utente separato), senza un terzo permesso `sudo`: il kernel crea la copia chiusa (0700),
+    la prepara e solo alla fine la apre al gruppo (`modules/gabbia`, `passa_al_gruppo`).
+  Tutto il resto è vietato. I passi esatti sono in `scripts/gabbia/LEGGIMI.md` e
+  `scripts/gabbia/installa.sh`. Dalla fetta 2b la regola non nomina più `sandbox-exec`: permette
+  solo un lanciatore di root (`scripts/gabbia/lancia.sh`), che scrive da sé profilo, parametri e
+  ambiente. Chi lo chiama sceglie solo l'id della copia e il comando (S-2 del secondo passaggio di
+  M1). Il modello, dentro la gabbia, gira come utente separato e non ha regole sudo.
 - **Sempre vietati, anche in lettura**:
   - la cartella vera `~/Gas`, venv compreso; lì stanno `.env`, `.gas_memory.db`, `.gas_history.json`
     e i file di stato del cancello;
@@ -149,8 +152,8 @@ Per questo l'utente separato è un requisito della gabbia (fetta 2 del §7), non
    ```
    touch ~/Gas/STOP
    ```
-   oppure da Telegram (punto 2). Gas non può cancellarlo: il file sta al livello 3 del cancello. Lo
-   toglie solo l'operatore.
+   oppure da Telegram (punto 2). Il modello non può cancellarlo: il file sta al livello 3 del
+   cancello. Lo toglie solo il kernel, e solo su `/sblocca` dell'operatore (o l'operatore a mano).
 2. **Da Telegram**:
    - `/ferma` (c'è già per il compito in sottofondo) uccide anche il comando in corso;
    - un comando nuovo, per esempio `/blocca`, crea il file STOP;
@@ -169,7 +172,8 @@ Per questo l'utente separato è un requisito della gabbia (fetta 2 del §7), non
    `--no-local` copia gli oggetti invece di collegarli: un clone normale da un percorso locale crea
    collegamenti fisici (hardlink) ai file di `~/Gas/.git`, e cambiando il proprietario della copia
    l'utente separato potrebbe riscrivere il repo vero (regola 5 qui sotto).
-   - niente rete, niente `.env` (non è nel repo), nessuna scrittura nella cartella vera;
+   - niente rete per il clone (la rete filtrata della decisione 3 vale dentro la gabbia, dopo), niente
+     `.env` (non è nel repo), nessuna scrittura nella cartella vera;
    - una cartella per compito; si cancella dopo 7 giorni o dopo la firma. La cancella l'utente
      separato dentro la gabbia (è roba sua), non il kernel come operatore.
 2. **Modifiche solo nella copia**: `write_file` e i comandi possono scrivere solo lì.
@@ -215,8 +219,8 @@ Quindi:
      quello che l'operatore ha visto;
    - «quali test passano» è un'indicazione: conta solo la CI della PR, come per ogni PR.
 5. **La copia non condivide mai file con `~/Gas`.** Niente collegamenti fisici (hardlink): il clone
-   si fa con `--no-local`, oppure col pacchetto `git bundle`. Nella fetta 2 si prova sul Mac che
-   nessun file della copia ha più di un collegamento.
+   si fa con `--no-local`, oppure col pacchetto `git bundle`. Dalla fetta 2a lo controlla il codice:
+   `passa_al_gruppo` (`modules/gabbia`) rifiuta la copia se un file ha più di un collegamento.
 6. **La cartella madre** (`/Users/Shared/gas-prove`) è dell'operatore e l'utente separato non ci
    può scrivere. Il kernel crea e clona lì la copia, poi la passa all'utente separato. Così tra la
    creazione e il clone nessuno può sostituirla con un collegamento.
@@ -247,7 +251,8 @@ giorno. Fuori dalla copia di notte resta tutto vietato, come oggi.
 | # | Fetta | Rischio |
 |---|---|---|
 | 1 | Questa proposta | — |
-| 2 | La gabbia: profilo Seatbelt, utente separato (passi esatti per M1, che li esegue sul Mac via Remote Control), sonda all'avvio con doctor OK o KO, proxy con l'elenco dei siti permessi. Nessun comando offerto al modello. | **alto**: fetta di sicurezza |
+| 2a | La gabbia: profilo Seatbelt (`scripts/gabbia/gabbia.sb`), utente separato e gruppo condiviso (installatore `scripts/gabbia/installa.sh`, passi per M1 in `scripts/gabbia/LEGGIMI.md`), sonda all'avvio fail-closed (`modules/gabbia`) e riga «Gabbia Mac» nel doctor. Rete ancora chiusa. Nessun comando offerto al modello. | **alto**: fetta di sicurezza |
+| 2b | Rete filtrata della decisione 3: proxy «solo elenco» con tetti suoi (`modules/web/proxy.py`, elenco in `modules/gabbia/rete.py`) e la sua porta come unica aperta nel profilo. Lanciatore di root al posto del `*` su `sandbox-exec` (S-2). Sonda con tempo massimo, pulizia dei resti e prova della rete. | **alto**: fetta di sicurezza |
 | 3 | Strada B: Gas avvia `claude -p` nella copia, dentro la gabbia, con l'arresto dopo un'ora senza output, `/blocca` e il tetto dei token. Requisiti: regole tra Gas e la copia (§5). | **alto**: fetta di sicurezza (revisore, verifica esterna, secondo passaggio di M1) |
 | 4 | Diff ed esito all'operatore, test nella gabbia come indicazione e CI come prova (§5, regola 4) | **alto**: fetta di sicurezza |
 | 5 | Token di Gas e apertura della PR, con una delle due strade del §8 per «niente merge» | **alto**: tocca i permessi su GitHub |
@@ -284,7 +289,21 @@ Fonte: chat M1 del 20-12, riportate da M1 a questa sotto-chat. Prevalgono sul re
   - **requisito della fetta 2**: il proxy di oggi non ha un elenco di siti (lascia passare qualunque
     sito pubblico) e ha tetti pensati per il browser (richieste, byte, 60 secondi di vita). Serve una
     modalità «solo elenco» con tetti suoi, adatti a sessioni lunghe di `claude -p` e `pip`, e una
-    prova che un sito fuori elenco viene rifiutato;
+    prova che un sito fuori elenco viene rifiutato. **Fatto nella fetta 2b**, con un controllo in
+    più: il nome chiesto dentro il tunnel (SNI) deve essere lo stesso, altrimenti un sito
+    dell'elenco ospitato su una rete condivisa aprirebbe la strada a qualunque altro sito dello
+    stesso fornitore. Limite che resta (R-1101G-6): dopo il primo messaggio il traffico è cifrato, e
+    un fornitore che accetta un'intestazione Host diversa può servire altri suoi siti;
+  - **elenco proposto dalla fetta 2b, da confermare dall'operatore** (nomi esatti, in
+    `modules/gabbia/rete.py`):
+    - GitHub: `github.com`, `api.github.com`, `codeload.github.com`, `raw.githubusercontent.com`,
+      `objects.githubusercontent.com`, `release-assets.githubusercontent.com`;
+    - registri: `pypi.org`, `files.pythonhosted.org`, `registry.npmjs.org`;
+    - documentazione: `docs.python.org`, `packaging.python.org`, `peps.python.org`,
+      `docs.pytest.org`, `docs.github.com`, `developer.mozilla.org`, `nodejs.org`,
+      `developer.apple.com`, `www.sqlite.org`, `core.telegram.org`, `code.claude.com`,
+      `platform.claude.com`;
+    - il servizio di Claude (`api.anthropic.com`) lo aggiunge la fetta 3, solo per i suoi lavori;
   - **limite dichiarato**: il proxy filtra le destinazioni, non i dati. Verso i siti permessi,
     GitHub compreso, l'uscita di dati resta possibile.
 - **Installazioni nella copia.** Con la rete verso i registri, scaricare pacchetti nel venv di prova
@@ -310,7 +329,10 @@ Fonte: chat M1 del 20-12, riportate da M1 a questa sotto-chat. Prevalgono sul re
   - (b) la regola «Restrict updates» su `main` con bypass solo per chi mergia, la stessa decisione 1
     dello stato per F5.
 
-  La fetta 5 sceglie e prova. Finché non c'è, il token di Gas non si crea.
+  La fetta 5 sceglie e prova. Finché non c'è, il token di Gas non si crea. **Requisito della fetta 5**
+  (bot su 5e265df0): il token GitHub di Gas lo usa solo il kernel, fuori dalla gabbia, mai visibile
+  all'utente separato; il kernel applica il diff con l'impronta in un suo clone e da lì spinge il
+  ramo, senza aprire né scrivere file della copia (regole 1 e 2 del §5).
 - **Strada B subito (9).** Claude Code ha una shell vera e programma meglio del giro di Gas: per lo
   sviluppo può prendere il posto di `run_command`. Gira dentro la stessa gabbia, come utente
   separato, con la rete filtrata che lascia passare anche il servizio di Claude. Punti da chiudere:
