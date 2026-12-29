@@ -121,8 +121,8 @@ non apre la PR nemmeno se ci sono:
 - file binari, caratteri invisibili o spazi strani, che chi legge non vede;
 - file che agiscono appena si scarica il ramo: quelli nascosti (`.claude/`, `.github/`, `.gitattributes`…), le
   istruzioni per gli agenti (`CLAUDE.md`, `AGENTS.md`…), i collegamenti, cartelle o moduli nuovi nella cartella
-  principale, moduli col nome di uno di Python (`json.py`) e i file sciolti in `scripts/`, che sono la
-  catena di controllo. Al posto del comando Gas dice il perché, e quelle modifiche le prepara un agente, a mano.
+  principale, moduli col nome di uno di Python (`json.py`), i file sciolti in `scripts/`, che sono la
+  catena di controllo, e i pacchetti nelle sue cartelle, che ne prenderebbero il posto. Al posto del comando Gas dice il perché, e quelle modifiche le prepara un agente, a mano.
 
 Questi controlli non bastano da soli: una chiave può essere scritta anche in un testo che sembra normale. Se una
 riga non si capisce, la PR non si chiede.
@@ -136,8 +136,8 @@ non si può mergiare così com'è: sui fork la CI e il bot non girano. Un agente
    test li fa la CI;
 4. revisore, CI, bot e verifica esterna, poi la regola di merge di sempre.
 
-Mentre prepara la PR (di solito pochi secondi, con la rete lenta anche qualche minuto) il bot non legge altri
-messaggi.
+La PR si prepara a parte (di solito pochi secondi, con la rete lenta anche qualche minuto): l'esito arriva in
+privato, e intanto il bot legge gli altri messaggi. `/blocca` chiude la gabbia, non una PR già in preparazione.
 
 Per fermare:
 - `/ferma`, scritto da solo, ferma il lavoro in corso, anche se è ancora ai controlli, e ne salva le modifiche. Dal

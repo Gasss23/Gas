@@ -1559,7 +1559,7 @@ def _handle_update(base_url: str, upd: Dict[str, Any],
                 _send_text(base_url, chat_id, _COMANDO_SOLO_TUO)
             else:
                 from modules.gabbia import lavoro, proposta
-                _send_text(base_url, chat_id, proposta.proponi(lavoro.RADICE, *proponi)[1])
+                _send_text(base_url, chat_id, proposta.avvia(lavoro.RADICE, *proponi, msg["from"]["id"]))
             return
 
         togli = comando_togli(text)

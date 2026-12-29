@@ -824,7 +824,7 @@ def test_porta_fissa_anche_su_ipv6(rete, monkeypatch, famiglia, indirizzo):
             s.bind((indirizzo, 0))
     except OSError:
         pytest.skip(f"{indirizzo} non c'è su questo computer")
-    monkeypatch.setattr(px, "_IPV6", (famiglia, indirizzo))
+    monkeypatch.setattr(px, "IPV6", (famiglia, indirizzo))
     with _proxy(rete) as libero:
         porta = libero.porta
     p = _proxy(rete, porta_fissa=porta, elenco=ELENCO)
@@ -854,10 +854,10 @@ def test_porta_fissa_anche_su_ipv6(rete, monkeypatch, famiglia, indirizzo):
 def test_due_ascolti_chiusura(rete, monkeypatch):
     """R-1122G-2: si chiude per primo il secondo ascolto (chi aspetta il turno prova prima
     127.0.0.1), e i fili di tutti e due sono demoni: una connessione aperta non trattiene ferma()."""
-    monkeypatch.setattr(px, "_IPV6", (socket.AF_INET, "127.0.0.2"))  # gasmerge-ip-ok: loopback
+    monkeypatch.setattr(px, "IPV6", (socket.AF_INET, "127.0.0.2"))  # gasmerge-ip-ok: loopback
     try:
         with socket.socket() as s:
-            s.bind(px._IPV6[1:] + (0,))
+            s.bind(px.IPV6[1:] + (0,))
     except OSError:
         pytest.skip("un solo indirizzo di loopback su questo computer")
     with _proxy(rete) as libero:
@@ -875,7 +875,7 @@ def test_due_ascolti_chiusura(rete, monkeypatch):
 
 def test_porta_scelta_dal_sistema_solo_su_ipv4(rete, monkeypatch):
     """Senza porta fissa il proxy ascolta solo dove ascoltava prima."""
-    monkeypatch.setattr(px, "_IPV6", (socket.AF_INET, "127.0.0.1"))  # c'è di sicuro
+    monkeypatch.setattr(px, "IPV6", (socket.AF_INET, "127.0.0.1"))  # c'è di sicuro
     with _proxy(rete) as p:
         assert p._server_ipv6 is None
 

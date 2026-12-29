@@ -7,6 +7,7 @@ import base64
 import hashlib
 import io
 import json
+import multiprocessing
 import os
 import re
 import subprocess
@@ -147,7 +148,7 @@ def test_quello_che_agisce_al_checkout_non_si_propone(gh, cambia):
     ("gas.py", False), ("README.md", False), ("requirements.txt", False), ("modules/crm/json_utile.py", False),
     ("reports/json/dati.md", False), ("tests/test_json.py", False), ("scripts/gabbia/lancia.sh", False),
     ("altro.py", True), ("pytest.ini", True), ("nuova/a.txt", True), ("modules/crm/json.py", True), ("scripts/Email/__init__.py", True),
-    ("scripts/hash_diff_staged.sh", True), ("scripts/segna_review_ok.sh", True), ("scripts/nuovo.txt", True), ("x/gas.py", True), ("modules/x/.env", True), ("reports/claude.md", True),
+    ("scripts/hash_diff_staged.sh", True), ("scripts/segna_review_ok.sh", True), ("scripts/nuovo.txt", True), ("scripts/check_verdetto/__init__.py", True), ("scripts/a/b/__init__.py", True), ("scripts/voce/x.py", False), ("x/gas.py", True), ("modules/x/.env", True), ("reports/claude.md", True),
 ])
 def test_file_che_agiscono_da_soli(nome, si):
     assert proposta.agisce_da_solo(nome) is si
@@ -520,12 +521,61 @@ def test_proponi_da_telegram_solo_dell_operatore(tmp_path, monkeypatch, extra, p
     from modules.telegram import bot
     detti, chiesti = [], []
     monkeypatch.setattr(bot, "_send_text", lambda base, chat, testo: detti.append((chat, testo)))
-    monkeypatch.setattr(proposta, "proponi", lambda root, *cosa: chiesti.append((root, *cosa)) or (True, "PR aperta"))
+    monkeypatch.setattr(proposta, "avvia", lambda root, *cosa: chiesti.append((root, *cosa)) or "PR aperta")
     chiave = "edited_message" if extra.pop("modificato", False) else "message"
-    msg = {"message_id": 1, "chat": {"id": 7, "type": "private"}, "from": {"id": 7}, "text": f"/proponi_{ID[2:]}_{IMP}", **extra}
-    bot._handle_update("http://finto", {"update_id": 1, chiave: msg}, {7}, SimpleNamespace(root=tmp_path))
-    assert chiesti == ([(lavoro.RADICE, ID, IMP)] if parte else [])
-    assert detti == [(7, "PR aperta" if parte else bot._COMANDO_SOLO_TUO)]
+    msg = {"message_id": 1, "chat": {"id": -5, "type": "group"}, "from": {"id": 7}, "text": f"/proponi_{ID[2:]}_{IMP}", **extra}
+    bot._handle_update("http://finto", {"update_id": 1, chiave: msg}, {7, -5}, SimpleNamespace(root=tmp_path))
+    assert chiesti == ([(lavoro.RADICE, ID, IMP, 7)] if parte else [])
+    assert detti == [(-5, "PR aperta" if parte else bot._COMANDO_SOLO_TUO)]
+
+
+def test_due_tocchi_insieme(gh):
+    """R-1143G-1: due processi veri, git vero. Il secondo aspetta il turno: nessun errore falso, un ramo solo."""
+    gh.salva(_cambia)
+    ctx = multiprocessing.get_context("fork")                    # eredita l'API finta
+    for _ in range(3):
+        for ramo in _git(gh.fork, "for-each-ref", "--format=%(refname)").decode().split():
+            _git(gh.fork, "update-ref", "-d", ramo)
+        coda, via = ctx.Queue(), ctx.Barrier(2)
+        figli = [ctx.Process(target=lambda: (via.wait(), coda.put(gh.proponi()))) for _ in range(2)]
+        for f in figli:
+            f.start()
+        esiti = [coda.get(timeout=60) for _ in figli]
+        for f in figli:
+            f.join()
+        assert all(ok for ok, _ in esiti), esiti
+        assert _git(gh.fork, "for-each-ref", "--format=%(refname)").decode().split() == [f"refs/heads/gas/{ID}"]
+
+
+def test_turno_occupato_troppo_a_lungo(gh, monkeypatch):
+    gh.salva(_cambia)
+    monkeypatch.setattr(proposta, "ATTESA_TURNO", 0.2)
+    fd = lavoro._prendi_lucchetto(gh.root, nome=proposta.LUCCHETTO)
+    ok, testo = gh.proponi()
+    assert not ok and "già una pull request" in testo and _git(gh.fork, "for-each-ref") == b""
+    assert not lavoro.in_corso(gh.root)                          # non è il lucchetto dei lavori
+    os.close(fd)
+    assert gh.proponi()[0] and gh.proponi()[0]                   # il turno torna libero
+
+
+def test_avvia_in_un_processo_suo(tmp_path, monkeypatch):
+    """V-1 del bot e V-2 della verifica esterna sulla #567: con GitHub lento /blocca non deve aspettare la PR."""
+    lanci = []
+    monkeypatch.setattr(lavoro, "lancia_gas", lambda root, argomenti: lanci.append((root, argomenti)))
+    monkeypatch.setattr(proposta, "_http", lambda *a: pytest.fail("niente rete nel bot"))
+    monkeypatch.setattr(proposta, "pronta", lambda *a: True)
+    assert "Ricevuto" in proposta.avvia(tmp_path, ID, IMP, 7)
+    assert lanci == [(tmp_path, ["proponi", ID, IMP, "--chi", "7"])]
+    for ident, imp in (("", ""), (ID, "x"), ("--chi", IMP)):     # si risponde subito, senza processo
+        assert proposta.avvia(tmp_path, ident, imp, 7).startswith("Dimmi quale lavoro")
+    monkeypatch.setattr(proposta, "pronta", lambda *a: False)
+    assert "Manca il token" in proposta.avvia(tmp_path, ID, IMP, 7) and len(lanci) == 1
+    monkeypatch.setattr(proposta, "pronta", lambda *a: True)
+
+    def ko(*a):
+        raise OSError("x")
+    monkeypatch.setattr(lavoro, "lancia_gas", ko)
+    assert proposta.avvia(tmp_path, ID, IMP, 7) == "PR non aperta: il processo non è partito (OSError)."
 
 
 BENE = b"diff --git a/reports/a.md b/reports/a.md\n"
@@ -569,3 +619,18 @@ def test_proponi_dal_terminale(monkeypatch, capsys, args, codice):
     import gas
     monkeypatch.setattr(proposta, "proponi", lambda root, ident, impronta: ((ident, impronta) == (ID, IMP), "detto"))
     assert gas.proponi_cmd(args) == codice and capsys.readouterr().out == "detto\n"
+
+
+@pytest.mark.parametrize("args, chi", [([ID, IMP, "--chi", "7"], 7), ([ID, IMP, "--chi", "x"], 0), ([ID, IMP, "--altro", "7"], 0),
+                                       ([ID, IMP], 0)])
+def test_proponi_scrive_solo_a_chi_l_ha_chiesta(monkeypatch, caplog, args, chi):
+    import gas
+    from modules.telegram import bot
+    detti = []
+    monkeypatch.setattr(proposta, "proponi", lambda root, *cosa: (cosa == (ID, IMP), "detto"))
+    monkeypatch.setattr(bot, "invia_notifica", lambda testo, solo=None: detti.append((testo, solo)) or (False, "rete giù"))
+    assert gas.proponi_cmd(args) == (0 if chi or len(args) == 2 else 1)
+    # R-1143G-2: se in privato non si può, un avviso a tutti gli ammessi, senza l'esito
+    assert detti[:1] == ([("detto", 7)] if chi else []) and len(detti) == (2 if chi else 0)
+    assert not chi or detti[1][1] is None and "detto" not in detti[1][0]
+    assert ("rete giù" in caplog.text) is bool(chi)

@@ -756,7 +756,7 @@ def test_sonda_prova_anche_il_secondo_indirizzo(mac, monkeypatch, famiglia, indi
             socket.create_server((indirizzo, 0), family=famiglia).close()
         except OSError:
             pytest.skip(f"{indirizzo} non c'è")
-    monkeypatch.setattr(px, "_IPV6", (famiglia, indirizzo))
+    monkeypatch.setattr(px, "IPV6", (famiglia, indirizzo))
     ok, det = gabbia.sonda(mac.root, mac.madre, esegui=_MacFinto(mac.ref), piattaforma="darwin")
     assert ok, det
     ok, det = gabbia.sonda(mac.root, mac.madre, esegui=_MacFinto(mac.ref, rete_sei=True), piattaforma="darwin")
@@ -1017,6 +1017,17 @@ def test_sonda_errore_che_non_e_del_computer(mac, monkeypatch):
     monkeypatch.setattr(gabbia, "VOLUME_DATI", mac.root / "manca")
     ok, det = gabbia.sonda(mac.root, mac.madre, esegui=_MacFinto(mac.ref), piattaforma="darwin")
     assert not ok and det == "sonda fallita: FileNotFoundError ENOENT", det
+
+
+def test_sonda_disco_pieno_alla_copia_di_prova(mac, monkeypatch):
+    """V-3 della verifica esterna #567: anche lì è «non provata». Un permesso negato no, e per i lavori resta None."""
+    for numero, atteso in ((errno.ENOSPC, f"{gabbia.NON_PROVATA}: OSError ENOSPC"), (errno.EACCES, "copia di prova non creata")):
+        with monkeypatch.context() as m:
+            def nega(*a, _n=numero, **k):
+                raise OSError(_n, "x")
+            m.setattr(gabbia.os, "mkdir", nega)
+            assert gabbia.crea_copia_vuota(mac.madre) is None
+            assert gabbia.sonda(mac.root, mac.madre, esegui=_MacFinto(mac.ref), piattaforma="darwin") == (False, atteso)
 
 
 @pytest.mark.parametrize("numero, atteso", [

@@ -57,14 +57,17 @@ TITOLO_MAX = 100
 FILE_NEL_TITOLO = 3
 ID_LAVORO = re.compile(r"g-[0-9a-f]{16}")
 IMPRONTA = re.compile(rf"[0-9a-f]{{{lavoro.IMPRONTA_CORTA}}}")
+LUCCHETTO = "proposta.lock"          # una PR alla volta
+ATTESA_TURNO = 300.0                 # secondi che la seconda aspetta la prima
 NOTE_MAX = 100                       # file da guardare elencati nella PR
 # S-1 (MEDIA) del secondo passaggio di M1 sulla #564. Un agente riprenderà la PR in un suo ramo: i file nascosti
 # (hook e permessi di `.claude`, `.github`, `.gitattributes`…), le istruzioni che un agente legge da solo e i
 # collegamenti che portano fuori agirebbero già al checkout, prima di ogni review.
 # I file sciolti in `scripts/` sono la catena di controllo: li lanciano gli hook, o l'agente per regola mentre
-# riprende la PR, anche prima della review (V-1 del bot su 528b5656).
+# riprende la PR, anche prima della review (V-1 del bot su 528b5656). E un pacchetto lì sotto prenderebbe il posto
+# di uno di loro: `scripts/check_verdetto/__init__.py` (V-1 della verifica esterna #567).
 NON_PROPONIBILI = re.compile(r"(?:.*/)?(?:\..*|(?:claude|claude\.local|agents|gemini)\.md)$"
-                             r"|scripts/[^/]+$", re.I)
+                             r"|scripts/(?:[^/]+|.*/__init__\.py)$", re.I)
 # Nella cartella principale niente di nuovo che Python possa caricare: è la prima in cui cerca (R-1136G-1).
 IN_RADICE = re.compile(r"(?:brains|clients|knowledge|modules|reports|scripts|tests|tools)/|gas\.py$"
                        r"|[^/]+\.(?:md|txt)$", re.I)
@@ -233,6 +236,19 @@ def _testo(ident: str, scheda: Dict[str, Any], file: List[str], note: Dict[str, 
                               "verifica esterna)."])
 
 
+def avvia(root: Path, ident: str, impronta: str, chi: int) -> str:
+    """Per `/proponi_…`: la PR in un processo suo, che alla fine scrive in privato solo a `chi`. Il bot legge un
+    messaggio alla volta, e con GitHub lento `/ferma` e `/blocca` aspetterebbero (V-1 del bot sulla #567).
+    Ritorna la risposta per l'operatore. Mai eccezioni."""
+    if not ID_LAVORO.fullmatch(ident) or not IMPRONTA.fullmatch(impronta) or not pronta():
+        return proponi(root, ident, impronta)[1]             # risponde subito, senza rete
+    try:
+        lavoro.lancia_gas(root, ["proponi", ident, impronta, "--chi", str(int(chi))])
+    except (OSError, ValueError) as e:
+        return f"PR non aperta: il processo non è partito ({type(e).__name__})."
+    return "Ricevuto: preparo la pull request. Ti scrivo in privato quando è aperta, o se non riesco."
+
+
 def proponi(root: Path, ident: str, impronta: str, token: Path = TOKEN,
             token_claude: Path = lavoro.TOKEN) -> Tuple[bool, str]:
     """La PR con le modifiche del lavoro `ident`, se sono quelle di `impronta`. (riuscito, risposta per
@@ -264,11 +280,18 @@ def proponi(root: Path, ident: str, impronta: str, token: Path = TOKEN,
         file, note = lavoro.file_del_diff(diff), lavoro.note_del_diff(diff)
         nomi = [f.rsplit("/", 1)[-1] for f in file[:FILE_NEL_TITOLO]]
         titolo = ("Gas: " + _nome(", ".join(nomi) + (" e altri" if len(file) > len(nomi) else "")))[:TITOLO_MAX]
-        with tempfile.TemporaryDirectory(prefix="gas-pr-") as t:
-            sha = _commit(Path(root).resolve(), Path(t), scheda, diff, titolo, nome)
-            _git(Path(t), "push", "-q", f"{GITHUB}/{nome}/{REPO.split('/')[1]}.git", f"{sha}:refs/heads/gas/{ident}",
-                 token=segreto)
-        return _apri(segreto, nome, ident, titolo, _testo(ident, scheda, file, note))
+        # Due tocchi di fila sono due processi: il secondo aspetta e trova la PR già aperta (R-1143G-1).
+        turno = lavoro._prendi_lucchetto(root, attesa=ATTESA_TURNO, nome=LUCCHETTO)
+        if turno is None:
+            return False, "C'è già una pull request in preparazione: riprova fra qualche minuto."
+        try:
+            with tempfile.TemporaryDirectory(prefix="gas-pr-") as t:
+                sha = _commit(Path(root).resolve(), Path(t), scheda, diff, titolo, nome)
+                _git(Path(t), "push", "-q", f"{GITHUB}/{nome}/{REPO.split('/')[1]}.git",
+                     f"{sha}:refs/heads/gas/{ident}", token=segreto)
+            return _apri(segreto, nome, ident, titolo, _testo(ident, scheda, file, note))
+        finally:
+            os.close(turno)
     except subprocess.CalledProcessError as e:
         passo = next((a for a in e.cmd[1:] if a in ("apply", "push", "read-tree")), "")
         log.warning("proposta: git %s non riuscito (codice %s)", passo or "?", e.returncode)

@@ -32,7 +32,8 @@ Tetti, porta e attesa a tunnel aperto li decide chi lo crea; per la richiesta e 
 messaggio TLS restano i 10 secondi di TIMEOUT_INATTIVITA. Limite dichiarato (review #1101-G): dopo il
 primo messaggio il traffico è cifrato, quindi il proxy non vede l'intestazione Host né un'altra
 trattativa TLS. Anche un ClientHello ripetuto su richiesta del sito (HelloRetryRequest) passa senza un
-altro controllo del nome (S-4 di M1 sulla #560): vale lo stesso limite. Se il fornitore accetta un Host diverso dal nome TLS, quella strada resta aperta.
+altro controllo del nome (S-4 di M1 sulla #560): vale lo stesso limite. Se il fornitore accetta un Host
+diverso dal nome TLS, quella strada resta aperta.
 
 Limiti dichiarati (review #585): il proxy filtra le DESTINAZIONI, non i dati. Dentro un
 tunnel verso 443 passa qualunque cosa (anche un POST cifrato) verso un host pubblico. È
@@ -80,7 +81,7 @@ _ECH = 0xFE0D                # estensione TLS «encrypted client hello»
 MAX_FUORI_ELENCO = 50        # siti rifiutati tenuti in memoria (modalità «solo elenco»)
 MAX_RECORD_HELLO = 32        # record TLS in cui può arrivare il primo messaggio
 MAX_ERRORI_LOG = 50          # errori di connessione scritti nel log per ogni avvio del proxy
-_IPV6 = (socket.AF_INET6, "::1")  # secondo ascolto della porta fissa: «localhost» può valere anche lì
+IPV6 = (socket.AF_INET6, "::1")  # secondo ascolto della porta fissa: «localhost» può valere anche lì
 _NOME_INTESTAZIONE = re.compile(r"[!#$%&'*+.^_`|~0-9A-Za-z-]+")
 
 log = logging.getLogger("gas.web.proxy")
@@ -216,7 +217,7 @@ class ProxyFiltrante:
             request_queue_size = max(5, proxy.max_connessioni)
 
         class _ServerTCP6(_ServerTCP):
-            address_family = _IPV6[0]
+            address_family = IPV6[0]
 
         if self.percorso is not None:
             # Niente umask (vale per tutto il processo, coi thread vivi): chmod subito dopo.
@@ -229,7 +230,7 @@ class ProxyFiltrante:
             self.porta = srv.server_address[1]
             if self.porta_fissa:
                 try:
-                    self._server_ipv6 = _ServerTCP6((_IPV6[1], self.porta_fissa), _Gestore)
+                    self._server_ipv6 = _ServerTCP6((IPV6[1], self.porta_fissa), _Gestore)
                 except OSError as e:
                     # Senza IPv6 su questo computer lì non può ascoltare nessuno; ogni altro errore
                     # (porta presa da un altro programma) vuol dire turno non ottenuto.

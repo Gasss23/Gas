@@ -9050,10 +9050,19 @@ def lavora_cmd(args: List[str]) -> int:
 
 def proponi_cmd(args: List[str]) -> int:
     """`python gas.py proponi g-… <impronta>`: la pull request con le modifiche di un lavoro (fetta 5).
-    L'impronta è scritta nel messaggio di fine lavoro."""
+    L'impronta è scritta nel messaggio di fine lavoro. Con `--chi <ID>` l'esito va in privato su Telegram: è il
+    processo lanciato da `/proponi_…`."""
     from modules.gabbia import proposta
-    ok, testo = proposta.proponi(Path(__file__).resolve().parent, *(args if len(args) == 2 else ("", "")))
+    chi = int(args[3]) if len(args) == 4 and args[2] == "--chi" and args[3].isdecimal() else 0
+    ok, testo = proposta.proponi(Path(__file__).resolve().parent, *(args[:2] if chi or len(args) == 2 else ("", "")))
     print(testo)
+    if chi:
+        from modules.telegram.bot import invia_notifica
+        arrivata, motivo = invia_notifica(testo, solo=chi)
+        if not arrivata:
+            logging.warning("proposta: esito su Telegram non partito (%s)", motivo)
+            invia_notifica("Ho finito con una pull request, ma non riesco a scrivere in privato a chi l'ha chiesta. "
+                           "Per vedere l'esito: aprimi una chat privata e tocca di nuovo il comando.")
     return 0 if ok else 1
 
 

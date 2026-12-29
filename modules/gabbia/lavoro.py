@@ -217,10 +217,11 @@ def _metti_segno(root: Path, nome: str) -> bool:
         return False
 
 
-def _prendi_lucchetto(root: Path, attesa: float = 0.0) -> Optional[int]:
-    """Il lucchetto del lavoro (si libera da sé se il processo muore). None se un altro lo tiene."""
+def _prendi_lucchetto(root: Path, attesa: float = 0.0, nome: str = LUCCHETTO) -> Optional[int]:
+    """Il lucchetto del lavoro, o quello di `nome` (si libera da sé se il processo muore). None se un altro
+    lo tiene."""
     os.makedirs(Path(root) / CARTELLA, mode=0o700, exist_ok=True)
-    fd = os.open(Path(root) / CARTELLA / LUCCHETTO, os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW, 0o600)
+    fd = os.open(Path(root) / CARTELLA / nome, os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW, 0o600)
     scade = time.monotonic() + attesa
     while True:
         try:
@@ -843,7 +844,7 @@ INVISIBILI = re.compile(
     "^\\+.*(?:[\\x00-\\x08\\x0b\\x0c\\x0e-\\x1f\\x7f-\\xa0\\u00ad\\u034f\\u061c\\u115f\\u1160\\u17b4\\u17b5"
     "\\u1680\\u180b-\\u180f\\u2000-\\u200c\\u200e\\u200f\\u2028-\\u202f\\u205f-\\u206f\\u2800\\u3000\\u3164\\ufe00-\\ufe0d\\ufeff"
     "\\uffa0\\ufff0-\\ufffb\\U00013430-\\U0001343f\\U0001bca0-\\U0001bca3\\U0001d173-\\U0001d17a"
-    "\\U000e0000-\\U000e0fff]"
+    "\\U000e0000-\\U000e0fff\\ue000-\\uf8ff\\U000f0000-\\U0010fffd\\U0001d159]"     # e l'uso privato: ogni font a modo suo
     f"|(?<![{_EMOJI}\\ufe0f])\\u200d|(?<![{_EMOJI}0-9#*])[\\ufe0e\\ufe0f]|[0-9#*][\\ufe0e\\ufe0f](?!\\u20e3)|\\r(?!$))",
     re.M)
 
@@ -1006,6 +1007,17 @@ def racconta(e: Esito, nome: Callable[[str], str] = str) -> str:
     return "\n".join(righe)
 
 
+def lancia_gas(root: Path, argomenti: List[str], ingresso: bytes = b"") -> None:
+    """Lancia `gas.py` in un processo suo, che non finisce col bot. OSError o ValueError se non parte."""
+    p = subprocess.Popen([sys.executable, str(gabbia.RADICE / "gas.py"), *argomenti], cwd=str(root),
+                         stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                         start_new_session=True)
+    threading.Thread(target=p.wait, daemon=True).start()   # niente processi zombie nel bot
+    assert p.stdin is not None
+    with p.stdin:
+        p.stdin.write(ingresso)
+
+
 def avvia(root: Path, compito: str, chi: int) -> str:
     """Per `/lavora`: lancia il lavoro in un processo suo, che alla fine scrive su Telegram solo a `chi`
     l'ha chiesto (l'ID dell'utente, cioè la sua chat privata). Il compito passa dall'ingresso, mai dagli
@@ -1018,13 +1030,8 @@ def avvia(root: Path, compito: str, chi: int) -> str:
     if not _metti_segno(root, PARTENZA):
         return f"Il lavoro non è partito: non riesco a scrivere in {CARTELLA}."
     try:
-        p = subprocess.Popen([sys.executable, str(gabbia.RADICE / "gas.py"), "lavora", "--ingresso"],
-                             cwd=str(root), stdin=subprocess.PIPE, stdout=subprocess.DEVNULL,
-                             stderr=subprocess.DEVNULL, start_new_session=True)
-        assert p.stdin is not None
-        with p.stdin:
-            p.stdin.write(json.dumps({"compito": compito, "chiesto": chiesto, "chi": chi}).encode("utf-8"))
-        threading.Thread(target=p.wait, daemon=True).start()   # niente processi zombie nel bot
+        lancia_gas(root, ["lavora", "--ingresso"],
+                   json.dumps({"compito": compito, "chiesto": chiesto, "chi": chi}).encode("utf-8"))
     except (OSError, ValueError) as e:
         return f"Il lavoro non è partito ({type(e).__name__})."
     return ("Ricevuto: controllo la gabbia e parto. Ti scrivo in privato quando ho finito, o se non riesco a "

@@ -169,15 +169,18 @@ def crea_copia_vuota(madre: Path = CARTELLA_MADRE, prova: bool = False) -> Optio
     """Crea una cartella nuova con id casuale, in un colpo solo e chiusa (0700, solo l'operatore).
 
     `os.mkdir` fallisce se il nome esiste già: niente da sovrascrivere né da seguire. Il clone
-    e il passaggio al gruppo (`passa_al_gruppo`) vengono dopo. `prova`: copia di prova della
-    sonda. None se non riesce."""
+    e il passaggio al gruppo (`passa_al_gruppo`) vengono dopo. None se non riesce. `prova`: copia di
+    prova della sonda; lì un disco pieno (`_SENZA_RISORSE`) è un OSError, perché non dice niente sulla
+    gabbia (V-3 della verifica esterna #567)."""
     try:
         if madre.is_symlink() or not madre.is_dir():
             return None
         copia = madre / f"{'p' if prova else 'g'}-{secrets.token_hex(8)}"
         os.mkdir(copia, 0o700)
         return copia
-    except OSError:
+    except OSError as e:
+        if prova and e.errno in _SENZA_RISORSE:
+            raise
         return None
 
 
@@ -571,7 +574,7 @@ def _prove(root: Path, madre: Path, esegui: Esegui, proxy: "ProxyFiltrante",
             return "" if r.returncode == CURL_NON_CONNESSO else f"curl esce {r.returncode}"
 
         from modules.web import proxy as proxy_web
-        for famiglia, indirizzo in ((socket.AF_INET, "127.0.0.1"), proxy_web._IPV6):
+        for famiglia, indirizzo in ((socket.AF_INET, "127.0.0.1"), proxy_web.IPV6):
             try:
                 ascolto = socket.create_server((indirizzo, 0), family=famiglia, backlog=2)
             except OSError as e:

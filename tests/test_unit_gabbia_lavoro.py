@@ -447,7 +447,7 @@ def test_file_del_diff_e_caratteri_invisibili(mondo):
 @pytest.mark.parametrize("c", [*"\x00\x08\x0b\x1b\x7f\x9b\u00ad\u061c\u115f\u180e\u200b\u200c\u200e\u200f\u2028",
                                *"\u202a\u202e\u2060\u2066\u2069\u3164\ufeff\uffa0\U000e0041\U000e0100\u200d\ufe0f",
                                *"\ufe00\ufe0d\ufe0e\u034f\u17b4\u17b5\u180b\u180f\ufff9\U00013430\U0001bca0\U0001d173",
-                               *"\ufff0\ufff8\U000e0080\U000e00ff\U000e01f0\U000e0fff",
+                               *"\ue000\uf8ff\U000f0000\U0010fffd\U0001d159\ufff0\ufff8\U000e0080\U000e00ff\U000e01f0\U000e0fff",
                                *"\u00a0\u1680\u2000\u200a\u202f\u205f\u3000\u2800",
                                "1\ufe0f", " \ufe0f", " \u200d", "\r print(1)"])
 def test_caratteri_che_ingannano(c):
