@@ -54,7 +54,8 @@
 `git log --oneline` dalla base, più il commit che contiene questo handoff.
 
 ```
-(questo commit) Merge origin/main in claude/cli-ingresso-inerte (29-12)
+(questo commit) docs(report): verdetto di seguito #1090-L riemesso con le citazioni (handoff-check)
+b9eada74 Merge origin/main in claude/cli-ingresso-inerte (29-12)
 0c939adf fix(cervello): «@» inerte anche coi caratteri di controllo (S-1 del secondo passaggio)
 6213e2a3 Merge origin/main in claude/cli-ingresso-inerte (conflitti solo in report e memorie, risolti da M1)
 756f2d52 Merge origin/main (#545, #546) in claude/cli-ingresso-inerte, richieste del secondo passaggio
@@ -262,30 +263,42 @@ Review #1090-L sulla PR #548 (fetta di sicurezza), ramo `claude/cli-ingresso-ine
 
 La riga #1090-L e due lezioni sono in coda a `/tmp/claude-0/s/587668410355/scratchpad/wt3/.claude/agents/memoria_revisore.md`, che ho aggiunto all'indice con `git add`. Non ho committato. La mia sonda è in `/tmp/claude-0/s/587668410355/scratchpad/miasonda/s.py`.
 
-Review #1090-L, seguito dopo la correzione di R-1090L-2:
+Review #1090-L, seguito dopo la correzione di R-1090L-2 (riemesso il 29-12 dallo stesso revisore sul codice invariato, con le citazioni chieste dal gate handoff-check; il testo del 26-12 citava una sola riga di codice):
 
 ## VERDETTO: APPROVATO CON RISERVE
 
-Seguito della review #1090-L sulla PR #548: ho ricontrollato la sonda corretta e rimesso in coda la memoria. La PR resta approvata con due riserve piccole: una BASSA (R-1090L-1) e una COSMETICA (resto di R-1090L-2). Nessuna ALTA o MEDIA.
+Riemesso il verdetto di seguito #1090-L sulla PR #548. HEAD attuale del worktree wt3: b9eada74, il merge di main sopra 0c939adf. Tra 0c939adf e HEAD non cambia nulla in `brains/claude_cli.py`, `tests/test_unit_claude_cli.py` e `reports/sonde_ingresso_cli.py` (`git diff --stat` vuoto). I 140 test della CLI passano ancora. Ho ricontrollato i numeri di riga sul file attuale.
 
-**Cosa ho controllato**
+**Elementi del diff esaminati**
 
-1. `reports/sonde_ingresso_cli.py:59` — in stream-json la sonda ora manda la stessa riga che produce il codice (`_messaggio_stream`, `ensure_ascii=False`). Rischio: provare un impacchettamento diverso da quello vero. L'ho rilanciata io: il testo grezzo esce in tutte e due le modalità (la sonda funziona) e gli 88 casi danno 0 fughe. Esito: ok.
-2. `reports/sonde_ingresso_cli.py:19` — tolti `string` e `json`; `json` non è più usato da nessuna parte del file. Esito: ok.
-3. `brains/claude_cli.py:149` — il filtro è rimasto quello approvato e i 140 test della CLI passano. Esito: ok.
+1. `brains/claude_cli.py:149` — il filtro `(?<![A-Za-z0-9])@` trasforma in «＠» ogni «@» che non segue una lettera o cifra ASCII.
+   - Rischio esaminato: una «@» aperta arriva alla CLI.
+   - Verifica: il filtro è uguale a quello già approvato. Tutto quello che va su stdin passa da `_senza_codice` → `_inerte` (`brains/claude_cli.py:171`). Lo fanno l'ingresso preparato in `brains/claude_cli.py:818` e il ripiego senza `--input-format`, che lo ricostruisce in `brains/claude_cli.py:854`.
+   - Esito: ok.
+2. `tests/test_unit_claude_cli.py:1264` — l'oracolo `_rif_aperto` non usa espressioni regolari. Lo applica `tests/test_unit_claude_cli.py:1271` a ogni carattere da 0x0000 a 0x30FF, prima e dopo la «@».
+   - Rischio esaminato: l'oracolo copia il codice e quindi non prova niente.
+   - Verifica: è indipendente dalla regex del codice. Le 5 regex «quasi uguali» provate al posto di quella giusta fanno tutte fallire i test.
+   - Esito: riserva R-1090L-1.
+3. `tests/test_unit_claude_cli.py:1325` — il test del ripiego senza `--input-format`.
+   - Rischio esaminato: nella seconda chiamata, a testo, passa una «@» aperta seguita da \x85, \x1c o U+2028.
+   - Verifica: controlla lo stdin di tutte e due le chiamate e che nella seconda manchi `--input-format`.
+   - Esito: ok.
+4. `reports/sonde_ingresso_cli.py:53` — in stream-json la sonda manda la riga vera del codice, `_messaggio_stream`. Gli import inutili sono stati tolti.
+   - Verifica: l'ho rilanciata io prima del merge di main. Il testo grezzo esce in tutte e due le modalità (fuga), e gli 88 casi danno 0 fughe.
+   - Esito: ok.
 
 **Riserve aperte**
 
-- **R-1090L-1 BASSA**: l'oracolo dei test ripete la regola del codice, non il comportamento della CLI. La prova vera è la sonda, che in CI non gira. Va scritta in `reports/stato_progetto.md`, come hai detto.
-- **Resto di R-1090L-2 COSMETICA**: la sonda lancia ancora la CLI con meno opzioni di quelle vere di `comando()`. Mancano `--json-schema`, `--strict-mcp-config`, `--disable-slash-commands` e `--system-prompt-file`. La mia sonda con le opzioni vere aveva dato 0 fughe, quindi qui non c'è rischio.
+- **R-1090L-1 BASSA**: l'oracolo dei test ripete la regola del codice, non il comportamento della CLI. La prova vera è la sonda, che in CI non gira. Va dichiarata in `reports/stato_progetto.md`.
+- **Resto di R-1090L-2 COSMETICA**: la sonda lancia ancora la CLI con meno opzioni di quelle di `comando()`. Mancano `--json-schema`, `--strict-mcp-config`, `--disable-slash-commands` e `--system-prompt-file`. La mia sonda con le opzioni vere aveva dato 0 fughe.
 
 **Non verificato**
 
-- Non ho un linter installato, quindi gli import li ho controllati con grep.
+- Non ho rilanciato la sonda dopo il merge: il codice che controlla è identico.
 - Non ho provato versioni della CLI diverse dalla 2.1.358, compresa quella del Mac.
 - Non ho rifatto la scansione completa `--tutti` (circa 3000 lanci).
 
-Ho aggiunto la riga di seguito #1090-L in coda a `/tmp/claude-0/s/587668410355/scratchpad/wt3/.claude/agents/memoria_revisore.md` e ho fatto `git add`. Non ho committato.
+Nessun file toccato in questo giro e niente commit.
 
 
 Review #1130-L (29-12, merge di main nell'head 0c939adf):
