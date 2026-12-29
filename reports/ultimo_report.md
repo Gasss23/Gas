@@ -1,16 +1,15 @@
-# Ultimo report — 2026-12-26/29 — «resa dei testi» del CRM (#563), prova dell'invio sul Mac, condizioni dell'invio (chat CRM)
+# Ultimo report — 2026-12-26/29 — «resa dei testi» del CRM (#563), prova dell'invio sul Mac, condizioni dell'invio fatte (chat CRM)
 
 ## DECISIONI UMANE RICHIESTE
 
-1. **Merge della PR #568** (solo documenti: decisione 46 e stato): la chat CRM la mergia da sola se bot e CI sono verdi con al massimo note BASSE (CLAUDE.md §10).
-2. **Permesso Accessibilità** a «Claude» sul Mac: il pannello l'ha aperto la chat CRM il 29-12, l'interruttore lo attiva l'operatore; poi uno sguardo a WhatsApp sul Mac (testo di prova una volta sola).
-3. **Accendere l'invio automatico** (`GAS_CRM_WHATSAPP_AUTO=1`) dopo il permesso, con una prova vera solo al numero dell'operatore: le condizioni (1)-(3) ci sono (decisioni 42 e 46).
-4. **`--attendi`** sì o no e **idea 2** (lista preparata da sola con avviso su Telegram) sì o no: rispiegate il 29-12 col parere della chat CRM.
-5. **Confronto alla pari dei testi** (decisione 45): quali testi (proposta: testo 3 contro testo 1, metà e metà, al primo messaggio).
-6. Dati per il CRM e cifre CPA di Equiti e TMGM: l'operatore li manda quando li ha («ok quando ce le ho ti avviso»).
+1. **Merge della PR #569** (solo documenti): la chat CRM la mergia da sola se bot e CI sono verdi con al massimo note BASSE (CLAUDE.md §10).
+2. **Accendere l'invio automatico** (`GAS_CRM_WHATSAPP_AUTO=1`) con una prova vera solo al numero dell'operatore: condizioni (1)-(4) fatte.
+3. **`--attendi`** (parere: per ora no), **idea 2** (parere: sì, da costruire subito), **confronto dei testi** (parere: testo 3 contro testo 1): sì o no dell'operatore.
+4. Dati per il CRM e cifre CPA di Equiti e TMGM: quando l'operatore li ha.
 
 ## Esito
 
+- **29-12, dopo il permesso**: l'operatore ha attivato «Claude» in Accessibilità; `invio-prova` a invio spento → «Permesso «Accessibilità»: OK»; l'operatore ha visto il testo di prova nella sua chat. Condizione (4) FATTA (PR #569); #568 mergiata (175aea01): `FATTA`.
 - **29-12**: controllo dell'esperto sulla frase del testo 3 e backup di WhatsApp sull'iPhone fatti, detti dall'operatore («gia fatto, segnala come fatto»): decisione 46 e condizioni (2)-(3) dell'invio segnate FATTE nello stato. Pannello Accessibilità aperto sul Mac dalla chat CRM (l'app è «Claude», controllato dalla catena dei processi). #565 di M1 e #566 in «Su main»; bot sulla #566 su 3ee16998: V-1 BASSA corretta, due COSMETICHE sull'handoff come note; «Fatti sul Mac» di nuovo in ordine (V-2 del bot sulla #565): `FATTA`.
 - **#558 mergiata** (8d0f7764) col «mergia se verde» dell'operatore (27-12): `unit-suite` e `handoff-check` success, `verifica-bot` neutral (tocca CLAUDE.md), nessun conflitto, token non admin. Prima del merge main era cambiato tre volte (#542 e #555, #544, #556 di altre chat): tre merge di main nel ramo, conflitti solo nei report, review di merge #1104-#1106-CRM: `FATTA`.
 - **Resa dei testi** (decisione 44, idea accettata dall'operatore il 26-12: «ci può stare»): nuovo modulo `modules/crm/resa.py` e comando `python -m modules.crm testi-resa`. Per ogni testo: messaggi segnati come inviati (anche quelli aperti dalla scheda o con esito incerto dell'invio automatico), sì, no, silenzi e in attesa; con almeno 10 esiti la percentuale di sì su risposte e silenzi con «N sì su M», «ancora molto incerta» sotto 30. Avviso nell'uscita: i testi vanno a gruppi diversi di clienti, quindi le percentuali non dicono quale testo è migliore. I testi senza modello (riscritti o corretti, o nati prima della colonna) vanno in una riga a parte. Nell'uscita solo nomi dei testi e conteggi, nessun dato di cliente. Sola lettura, zero token: `FATTA`.
