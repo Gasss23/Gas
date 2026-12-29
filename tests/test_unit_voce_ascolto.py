@@ -4031,7 +4031,7 @@ class _MicFinto:
         self.chiuso = True
 
 
-def test_registra_salva_i_file_nelle_cartelle_giuste(tmp_path):
+def test_registra_salva_i_file_nelle_cartelle_giuste(tmp_path, monkeypatch):
     r = _registra()
     n_clip = a.blocchi_per(r.SEC_CLIP)
     # voce, silenzio (non salvato: si rifà), voce, voce
@@ -4051,7 +4051,9 @@ def test_registra_salva_i_file_nelle_cartelle_giuste(tmp_path):
     for d in (base, base / "operatore", base / "operatore" / "positivi"):
         assert stat.S_IMODE(d.stat().st_mode) == 0o700
     assert bip == ["ok"] * 4 and mic.svuotati == 4
-    # negativi: parlato e, con «s», la TV
+    # negativi: parlato e, con «s», la TV. L'ora è ferma: se il secondo scattava fra le due chiamate i
+    # file diventavano tre (CI rossa, run 52384647514).
+    monkeypatch.setattr(r.time, "strftime", lambda *_: "20261228-120000")
     assert reg.negativi(1.0, tv=True) == 1   # chiedi="" → niente TV
     reg.chiedi = lambda s: "s"
     assert reg.negativi(1.0, tv=True) == 2

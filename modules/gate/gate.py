@@ -353,6 +353,7 @@ _LIVELLO3_PREFISSI: tuple[str, ...] = (
     ".gas_memory", ".gas_history", ".gas_knowledge", ".gas_vectors", ".gas_tokens",
     ".gas_claude_cli_uso", ".gas_richieste_uso", ".gas_notifiche_uso", ".gas_notte",
     ".gas_richieste_esiti", ".gas_richieste_comandi", ".gas_richieste_letti_voce",  # #435 V-3
+    ".gas_gabbia",  # comandi sul Mac, fetta 3: STOP, diario e diff dei lavori nella gabbia
     ".gas_sottofondo",  # audit notturno 10 nov: compiti in sottofondo, mai scrivibili da Gas
     ".gas_voce_uso",  # R8: il conto del tetto giornaliero della voce
     "gate_config", "venv", ".venv",
@@ -408,7 +409,7 @@ _CHIAVE_PRIVATA_RE = re.compile(
     # Bot #202 V-1: anche i fornitori che Gas usa (openrouter, elevenlabs, voice, claude)
     # e altri comuni (discord, gitlab, npm, pypi, huggingface).
     r"|(gh|github|hf|openai|anthropic|gemini|groq|mistral|cohere|slack|telegram|bot|o?auth"
-    r"|openrouter|elevenlabs|voice|daily|claude|discord|gitlab|npm|pypi|huggingface)"
+    r"|openrouter|elevenlabs|voice|daily|claude|gabbia|discord|gitlab|npm|pypi|huggingface)"
     r"[-_. ]*(token|key)s?"  # verifica esterna #202 V-1: anche bot.token, telegram.token
     r"|keys?\.(txt|json|ya?ml)"
     r"|private[-_ ]*keys?|privkeys?|(ssh|deploy)[-_ ]*keys?|rsa_keys?"

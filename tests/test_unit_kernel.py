@@ -64,6 +64,10 @@ os.environ.pop("GAS_CLAUDE_CLI", None)
 # i clienti veri dell'operatore (né un GAS_CRM_DB esportato dalla shell)
 os.environ.pop("GAS_CRM_DB", None)
 gas._RADICE_REPO = Path(tempfile.mkdtemp(prefix="gas_repo_finto_"))
+# R-1124G-1: come tests/conftest.py, la suite non guarda i lavori veri della gabbia (/coda e «a che
+# punto sei?» li nominano).
+import modules.gabbia.lavoro as _lavoro_erm
+_lavoro_erm.RADICE = gas._RADICE_REPO
 import urllib.request as _urlreq_erm
 import modules.telegram.bot as _tg_erm
 _TG_TENTATIVI: list = []        # chiamate al trasporto di default (bloccate)

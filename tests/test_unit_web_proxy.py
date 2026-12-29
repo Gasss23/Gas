@@ -382,6 +382,23 @@ def test_invio_bloccato_inattivo(rete, monkeypatch):
         p.ferma()
 
 
+def test_invio_aspetta_quanto_dice_chi_crea_il_proxy(rete):
+    """V-3 della verifica esterna sulla #560: l'attesa di un invio è `inattivita`, non i 10 secondi."""
+    attese = []
+
+    class _Lento:
+        def settimeout(self, t):
+            attese.append(t)
+
+        def sendall(self, dati):
+            raise socket.timeout()
+
+    with _proxy(rete, inattivita=33.0, durata=600.0) as p:
+        with pytest.raises(px._leggi._Rifiuto) as e:
+            p._invia(_Lento(), b"x")
+    assert attese == [33.0] and e.value.motivo == "connessione inattiva"
+
+
 def test_invio_bloccato_si_ferma_alla_scadenza(rete, monkeypatch):
     """V-2 bot #312: un invio verso chi non legge non va oltre la scadenza del proxy."""
     p = _proxy(rete, durata=1.0)
@@ -793,6 +810,102 @@ def test_porta_fissa_una_alla_volta_e_riusabile(rete):
             _proxy(rete, porta_fissa=porta).avvia()
     with _proxy(rete, porta_fissa=porta) as p:
         assert p.porta == porta
+
+
+@pytest.mark.parametrize("famiglia, indirizzo", [
+    (socket.AF_INET6, "::1"),
+    (socket.AF_INET, "127.0.0.2"),  # gasmerge-ip-ok: al posto di ::1 dove IPv6 manca (container)
+])
+def test_porta_fissa_anche_su_ipv6(rete, monkeypatch, famiglia, indirizzo):
+    """V-2 del bot sulla #560: nella gabbia «localhost» può voler dire anche ::1. Il proxy tiene la
+    porta anche lì e filtra allo stesso modo; un altro programma già in ascolto lì toglie il turno."""
+    try:
+        with socket.socket(famiglia) as s:
+            s.bind((indirizzo, 0))
+    except OSError:
+        pytest.skip(f"{indirizzo} non c'è su questo computer")
+    monkeypatch.setattr(px, "IPV6", (famiglia, indirizzo))
+    with _proxy(rete) as libero:
+        porta = libero.porta
+    p = _proxy(rete, porta_fissa=porta, elenco=ELENCO)
+    p.avvia()
+    try:
+        for dove in (indirizzo, "127.0.0.1"):
+            with socket.create_connection((dove, porta), timeout=5) as s:
+                s.sendall(b"CONNECT altro.test:443 HTTP/1.1\r\nHost: altro.test\r\n\r\n")
+                assert s.recv(4096).startswith(b"HTTP/1.1 403")
+        assert p.fuori_elenco == ["altro.test"]
+    finally:
+        p.ferma()
+    with pytest.raises(OSError):                       # dopo ferma() non ascolta più nessuno
+        socket.create_connection((indirizzo, porta), timeout=5)
+    with socket.socket(famiglia) as altro:
+        altro.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        altro.bind((indirizzo, porta))
+        altro.listen(1)
+        with pytest.raises(OSError) as errore:         # tenuto vivo: chiude il codice, non Python
+            _proxy(rete, porta_fissa=porta).avvia()
+        with socket.socket() as quattro:               # e la metà già presa è stata lasciata
+            quattro.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+            quattro.bind(("127.0.0.1", porta))
+        assert errore.value.errno == px.errno.EADDRINUSE
+
+
+def test_due_ascolti_chiusura(rete, monkeypatch):
+    """R-1122G-2: si chiude per primo il secondo ascolto (chi aspetta il turno prova prima
+    127.0.0.1), e i fili di tutti e due sono demoni: una connessione aperta non trattiene ferma()."""
+    monkeypatch.setattr(px, "IPV6", (socket.AF_INET, "127.0.0.2"))  # gasmerge-ip-ok: loopback
+    try:
+        with socket.socket() as s:
+            s.bind(px.IPV6[1:] + (0,))
+    except OSError:
+        pytest.skip("un solo indirizzo di loopback su questo computer")
+    with _proxy(rete) as libero:
+        porta = libero.porta
+    p = _proxy(rete, porta_fissa=porta, elenco=ELENCO)
+    p.avvia()
+    chiusi = []
+    for nome, srv in (("primo", p._server), ("secondo", p._server_ipv6)):
+        assert srv.daemon_threads is True
+        monkeypatch.setattr(srv, "server_close",
+                            lambda nome=nome, vero=srv.server_close: (chiusi.append(nome), vero()))
+    p.ferma()
+    assert chiusi == ["secondo", "primo"]
+
+
+def test_porta_scelta_dal_sistema_solo_su_ipv4(rete, monkeypatch):
+    """Senza porta fissa il proxy ascolta solo dove ascoltava prima."""
+    monkeypatch.setattr(px, "IPV6", (socket.AF_INET, "127.0.0.1"))  # c'è di sicuro
+    with _proxy(rete) as p:
+        assert p._server_ipv6 is None
+
+
+def test_porta_fissa_senza_ipv6(rete, monkeypatch):
+    """Su un computer senza IPv6 il proxy parte lo stesso, solo su 127.0.0.1."""
+    with _proxy(rete) as libero:
+        porta = libero.porta
+    vero = socket.socket.bind
+
+    def bind(self, indirizzo):
+        if indirizzo[0] == "::1":
+            raise OSError(px.errno.EADDRNOTAVAIL, "niente IPv6")
+        return vero(self, indirizzo)
+    monkeypatch.setattr(socket.socket, "bind", bind)
+    with _proxy(rete, porta_fissa=porta, elenco=ELENCO) as p:
+        assert p._server_ipv6 is None
+        assert _tunnel(p.porta, "altro.test:443")[0].endswith(b"sito fuori elenco")
+
+
+def test_rifiuti_nel_log(rete, caplog, monkeypatch):
+    """V-1 del bot sulla #560: il tetto alle righe di rifiuto nel log vale solo con l'elenco."""
+    monkeypatch.setattr(px, "MAX_RIFIUTI", 2)
+    for elenco, righe in ((ELENCO, 2), (None, 5)):
+        caplog.clear()
+        with caplog.at_level("INFO", logger="gas.web.proxy"), _proxy(rete, elenco=elenco) as p:
+            for _ in range(5):
+                _tunnel(p.porta, "sito.test:80")
+            assert len(p.rifiuti) == 2
+        assert sum("rifiuto" in r.getMessage() for r in caplog.records) == righe
 
 
 def test_senza_elenco_il_proxy_del_browser_non_cambia(rete):

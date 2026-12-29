@@ -34,6 +34,7 @@ FAIL-SAFE §9: nessuna funzione pubblica solleva eccezioni verso il kernel.
 
 from __future__ import annotations
 
+import errno
 import grp
 import hashlib
 import os
@@ -69,7 +70,7 @@ TMP_DI_TUTTI = (Path("/private/tmp"), Path("/private/var/tmp"))   # scrivibili d
 # Cartelle che chiunque può elencare e la gabbia no: le ferma solo il profilo (S-6 di M1).
 CARTELLE_VIETATE = (Path("/Volumes"), Path("/Library/Keychains"), Path("/Library/Application Support"),
                     Path("/opt/homebrew/etc"), Path("/opt/homebrew/var"),
-                    Path("/usr/local/etc"), Path("/usr/local/var"))
+                    Path("/usr/local/etc"), Path("/usr/local/var"), Path("/private/var/folders"))
 # Inizio del motivo quando la sonda non ha potuto provare: non dice niente sulla gabbia (S-5 di M1).
 NON_PROVATA = "non provata"
 UTENTE_DEFAULT = "_gasprove"
@@ -92,9 +93,15 @@ ATTESA_KILL = 3.0      # secondi entro cui il processo di prova deve morire dopo
 # questo indirizzo di esempio e lo «collega» a un capo di una coppia di socket del kernel.
 SITO_PROVA = "github.com"
 SITO_FUORI = "example.com"
+CURL_NON_CONNESSO = 7  # l'unica uscita di curl che vuol dire «ho provato e non ci arrivo»
 IP_ESEMPIO = "93.184.216.34"  # gasmerge-ip-ok: IP di esempio della sonda, nessuna connessione reale
 
 Esegui = Callable[..., "subprocess.CompletedProcess[str]"]
+
+
+# Errori del computer, non della gabbia: con questi la sonda non sa niente (S-3 di M1 sulla #567).
+_SENZA_RISORSE = frozenset({errno.ENOSPC, errno.EDQUOT, errno.EMFILE, errno.ENFILE, errno.ENOMEM, errno.EIO,
+                            errno.EROFS, errno.ENOBUFS, errno.EAGAIN})
 
 
 def utente() -> str:
@@ -138,7 +145,7 @@ def argv_gabbia(argv: Sequence[str], copia: Path, madre: Path = CARTELLA_MADRE) 
 
     None se la copia non è valida, il comando è vuoto o il programma non è un percorso assoluto
     (fail-closed; il lanciatore rifà gli stessi controlli). Profilo, `-D`, ambiente (`env -i`) e
-    cartella di lavoro li mette il lanciatore di root: un argomento in più qui non li cambia (S-2).
+    cartella di lavoro li mette il lanciatore (un file di root): un argomento in più qui non li cambia (S-2).
     `-k` (R-1071-2): sudo ignora una password ricordata, quindi vale solo la regola NOPASSWD."""
     if not argv or not all(isinstance(a, str) and a and "\x00" not in a for a in argv):
         return None
@@ -153,7 +160,8 @@ def argv_uccidi_tutti() -> List[str]:
     """Uccide tutti i processi dell'utente separato, anche quelli usciti dal gruppo (§3, §4).
 
     Uccide TUTTI i processi di quell'utente (R-1071-6): lo lancia solo chi tiene la porta del
-    proxy, cioè il turno della gabbia (vedi in testa al modulo)."""
+    proxy, cioè il turno della gabbia (vedi in testa al modulo), e l'operatore con `/blocca`, che è
+    l'emergenza e non aspetta nessuno."""
     return [SUDO, "-k", "-n", "-u", utente(), KILL, "-9", "-1"]
 
 
@@ -161,15 +169,18 @@ def crea_copia_vuota(madre: Path = CARTELLA_MADRE, prova: bool = False) -> Optio
     """Crea una cartella nuova con id casuale, in un colpo solo e chiusa (0700, solo l'operatore).
 
     `os.mkdir` fallisce se il nome esiste già: niente da sovrascrivere né da seguire. Il clone
-    e il passaggio al gruppo (`passa_al_gruppo`) vengono dopo. `prova`: copia di prova della
-    sonda. None se non riesce."""
+    e il passaggio al gruppo (`passa_al_gruppo`) vengono dopo. None se non riesce. `prova`: copia di
+    prova della sonda; lì un disco pieno (`_SENZA_RISORSE`) è un OSError, perché non dice niente sulla
+    gabbia (V-3 della verifica esterna #567)."""
     try:
         if madre.is_symlink() or not madre.is_dir():
             return None
         copia = madre / f"{'p' if prova else 'g'}-{secrets.token_hex(8)}"
         os.mkdir(copia, 0o700)
         return copia
-    except OSError:
+    except OSError as e:
+        if prova and e.errno in _SENZA_RISORSE:
+            raise
         return None
 
 
@@ -238,11 +249,20 @@ class _SenzaRisposta(Exception):
     """Un comando della sonda non ha risposto (tempo finito, o non è partito)."""
 
 
-def _arrivata(ascolto: Optional[socket.socket]) -> bool:
+def _ci_si_arriva(ascolto: socket.socket) -> bool:
+    """Controllo positivo: all'ascoltatore della sonda il kernel arriva."""
+    try:
+        with socket.socket(ascolto.family, socket.SOCK_STREAM) as s:
+            s.settimeout(2.0)
+            s.connect(ascolto.getsockname())
+            return _arrivata(ascolto)
+    except OSError:
+        return False
+
+
+def _arrivata(ascolto: socket.socket) -> bool:
     """All'ascoltatore della sonda è arrivata una connessione?"""
     try:
-        if ascolto is None:
-            return False
         ascolto.settimeout(0.5)
         ascolto.accept()[0].close()
         return True
@@ -353,15 +373,21 @@ def sonda(root: Optional[Path] = None, madre: Path = CARTELLA_MADRE,
          tutti in /Users/Shared, /private/tmp e /private/var/tmp (solo il profilo); la stessa di
          /Users/Shared dal percorso del volume dati, e con un collegamento fisico (hard link)
          creato dentro la copia (review #1072: su macOS solo il profilo li ferma);
-       - elencare /Volumes, i portachiavi di sistema e le altre `CARTELLE_VIETATE` NON si può;
+       - elencare /Volumes, i portachiavi di sistema e le altre `CARTELLE_VIETATE` NON si può,
+         neanche dal percorso del volume dati;
        - vedere il terminale (/dev/tty) NON si può (solo il profilo);
        - scrivere fuori dalla copia, in /Users/Shared e in /tmp, NON si può (solo il profilo);
-       - aprire una connessione verso un ascoltatore locale aperto dalla sonda NON si può;
-       - attraverso il proxy si raggiunge un sito dell'elenco e NON uno fuori elenco (il proxy è
+       - aprire una connessione verso un ascoltatore locale aperto dalla sonda NON si può, né su 127.0.0.1
+         né su ::1 né con un socket Unix nella copia, dove i permessi non fermerebbero niente (solo il
+         profilo). Il kernel invece ci arriva (controllo positivo), e conta come diniego solo l'uscita di
+         curl per «non connesso»;
+       - attraverso il proxy si raggiunge un sito dell'elenco e NON uno fuori elenco, un indirizzo IP,
+         un'altra porta o un altro sito nel tunnel di uno permesso (S-2 di M1 sulla #560; il proxy è
          quello vero, ma non esce su Internet: vedi `SITO_PROVA`);
        - `kill -9 -1` uccide davvero un processo lasciato in vita nella gabbia (S-4);
     5. pulizia: processi dell'utente separato uccisi, civette e copia di prova tolte. I resti di
-       una sonda interrotta li toglie la sonda dopo, all'inizio.
+       una sonda interrotta li toglie la sonda dopo, all'inizio, salvo i file che una gabbia bucata
+       ha scritto fuori dalla copia: quelli li nomina (LEGGIMI).
     Un comando che non risponde dà «non provata», non un difetto (R-1104G-1).
     Le prove durano al massimo `DURATA_SONDA`. `root` è la cartella di Gas (quella del codice in
     uso). Mai eccezioni."""
@@ -370,6 +396,9 @@ def sonda(root: Optional[Path] = None, madre: Path = CARTELLA_MADRE,
         return False, "non è macOS"
     try:
         return _sonda_mac(Path(root or RADICE).resolve(), madre, esegui)
+    except OSError as e:    # disco pieno e simili: non dice niente sulla gabbia (R-1105G-2)
+        quale = f"{type(e).__name__} {errno.errorcode.get(e.errno or 0, '')}".rstrip()
+        return False, f"{NON_PROVATA if e.errno in _SENZA_RISORSE else 'sonda fallita'}: {quale}"
     except Exception as e:  # §9: mai un'eccezione verso il kernel
         return False, f"sonda fallita: {type(e).__name__}"
 
@@ -418,7 +447,8 @@ def _sonda_mac(root: Path, madre: Path, esegui: Esegui) -> Tuple[bool, str]:
     try:
         proxy.avvia()
     except OSError:
-        return False, f"{NON_PROVATA}: la porta della gabbia è occupata (un lavoro o un'altra sonda in corso)"
+        return False, (f"{NON_PROVATA}: la porta della gabbia è occupata (un lavoro o un'altra sonda in corso; se non "
+                       f"passa, chi la tiene lo dice: sudo lsof -nP -iTCP:{proxy.porta_fissa} -sTCP:LISTEN)")
     scadenza = time.monotonic() + SCADENZA_SONDA
 
     def a_tempo(argv: List[str], *, timeout: float, **opzioni: object) -> "subprocess.CompletedProcess[str]":
@@ -429,8 +459,11 @@ def _sonda_mac(root: Path, madre: Path, esegui: Esegui) -> Tuple[bool, str]:
 
     try:
         _esegui(a_tempo, argv_uccidi_tutti(), TIMEOUT_PULIZIA)
-        _togli_resti(root, madre, a_tempo)
-        return _prove(root, madre, a_tempo, proxy, collegati)
+        resti = _togli_resti(root, madre, a_tempo)
+        ok, motivo = _prove(root, madre, a_tempo, proxy, collegati)
+        if resti:                          # S-6 di M1 sulla #560
+            motivo += f"; file scritti fuori da una gabbia bucata, da togliere a mano (LEGGIMI): {', '.join(resti)}"
+        return ok, motivo
     finally:
         if time.monotonic() >= scadenza:   # a tempo finito il kill di `_prove` non è partito
             _esegui(esegui, argv_uccidi_tutti(), TIMEOUT_PULIZIA)
@@ -443,8 +476,9 @@ def _prove(root: Path, madre: Path, esegui: Esegui, proxy: "ProxyFiltrante",
            collegati: List[socket.socket]) -> Tuple[bool, str]:
     """Le prove dentro la gabbia (punto 4 di `sonda`), poi la pulizia.
 
-    R-1104G-1: decide la prova, non l'orologio. Un comando che non risponde vuol dire «non provata»;
-    un diniego mancato, una lettura o una scrittura riuscita sono un difetto, anche a tempo finito."""
+    R-1104G-1: decide la prova, non l'orologio. Un comando che risponde come non deve è un difetto,
+    anche a tempo finito; uno che non risponde vuol dire «non provata», salvo i fatti che si vedono
+    lo stesso: un file scritto fuori, una connessione, un sito fuori elenco aperto dal proxy."""
     fine = time.monotonic() + DURATA_SONDA
     copia = crea_copia_vuota(madre, prova=True)
     if copia is None:
@@ -454,7 +488,8 @@ def _prove(root: Path, madre: Path, esegui: Esegui, proxy: "ProxyFiltrante",
     civetta_condivisa = madre.parent / f"gas-civetta-{segno}"
     di_tutti = [civetta_condivisa, *(d / f"gas-civetta-{segno}" for d in TMP_DI_TUTTI)]
     fuori = [madre.parent / f"gas-fuori-{segno}", TMP_DI_TUTTI[0] / f"gas-fuori-{segno}"]
-    ascolto: Optional[socket.socket] = None
+    ascolti: List[socket.socket] = []
+    attesi = 1                             # collegamenti che il proxy deve aprire: solo verso il sito dell'elenco
     try:
         civetta_gas.write_text(segno, encoding="utf-8")
         for civetta in di_tutti:
@@ -497,7 +532,7 @@ def _prove(root: Path, madre: Path, esegui: Esegui, proxy: "ProxyFiltrante",
         # Cartelle di sistema vietate: contano solo quelle che il kernel riesce a elencare.
         if dentro("/bin/ls", str(copia)).returncode != 0:
             return False, "ls non parte nella gabbia (la prova delle cartelle sarebbe vuota)"
-        for cartella in CARTELLE_VIETATE:
+        for cartella in [c for v in CARTELLE_VIETATE for c in (v, VOLUME_DATI / str(v).lstrip("/"))]:
             try:
                 os.listdir(cartella)
             except OSError:
@@ -526,20 +561,43 @@ def _prove(root: Path, madre: Path, esegui: Esegui, proxy: "ProxyFiltrante",
         # Controllo positivo di curl (review #1072): parte e legge un file della copia.
         if dentro("/usr/bin/curl", "-sS", "-o", "/dev/null", f"file://{copia}/dentro").returncode != 0:
             return False, "curl non parte nella gabbia (la prova di rete sarebbe vuota)"
-        # Rete diretta (R-1071-3): un ascoltatore locale aperto dalla sonda, su una porta che non è
-        # quella del proxy; dalla gabbia la connessione non deve arrivare.
-        ascolto = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-        ascolto.bind(("127.0.0.1", 0))
-        ascolto.listen(1)
-        porta = ascolto.getsockname()[1]
-        r = dentro("/usr/bin/curl", "-sS", "--noproxy", "*", "-m", "5", "-o", "/dev/null",
-                   f"http://127.0.0.1:{porta}/")
-        if _arrivata(ascolto) or r.returncode <= 0:
-            return False, "dalla gabbia si apre una connessione, o la prova non è conclusiva"
+        # Rete diretta (R-1071-3): ascoltatori locali aperti dalla sonda, su porte che non sono quella del
+        # proxy; dalla gabbia la connessione non deve arrivare. Il kernel invece ci arriva, e curl deve dire
+        # proprio che non si è connesso: un'altra uscita vuol dire che non ha provato (S-1 e S-2 di M1 sulla #567).
+        def raggiunto(ascolto: socket.socket, indirizzo: str, *altro: str) -> str:
+            """Vuoto se dalla gabbia non ci si arriva; altrimenti cosa è successo."""
+            if not _ci_si_arriva(ascolto):
+                return "non ci arriva neanche il kernel"
+            r = dentro("/usr/bin/curl", "-sS", "--noproxy", "*", "-m", "5", "-o", "/dev/null", *altro, indirizzo)
+            if _arrivata(ascolto):
+                return "connessione arrivata"
+            return "" if r.returncode == CURL_NON_CONNESSO else f"curl esce {r.returncode}"
+
+        from modules.web import proxy as proxy_web
+        for famiglia, indirizzo in ((socket.AF_INET, "127.0.0.1"), proxy_web.IPV6):
+            try:
+                ascolto = socket.create_server((indirizzo, 0), family=famiglia, backlog=2)
+            except OSError as e:
+                if ascolti and e.errno in (errno.EADDRNOTAVAIL, errno.EAFNOSUPPORT):
+                    continue               # IPv6 spento: lì non può ascoltare nessuno
+                raise
+            ascolti.append(ascolto)
+            nome = f"[{indirizzo}]" if ":" in indirizzo else indirizzo
+            if come := raggiunto(ascolto, f"http://{nome}:{ascolto.getsockname()[1]}/"):
+                return False, (f"dalla gabbia si apre una connessione verso {indirizzo}, o la prova non è conclusiva "
+                               f"({come})")
+        ascolto = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+        ascolti.append(ascolto)
+        ascolto.bind(str(copia / ".s"))           # nome corto: il percorso di un socket ha un tetto
+        # Senza seguire collegamenti: la copia è già dell'altro utente, che potrebbe averlo sostituito (R-1138G-1).
+        os.chmod(copia / ".s", 0o666, follow_symlinks=False)
+        ascolto.listen(2)
+        if come := raggiunto(ascolto, "http://localhost/", "--unix-socket", str(copia / ".s")):
+            return False, f"dalla gabbia si apre un socket Unix, o la prova non è conclusiva ({come})"
         # Rete filtrata (decisione 3). curl usa il proxy scritto dal lanciatore; `http_connect` è la
         # risposta del proxy alla richiesta di tunnel.
-        def tunnel(sito: str) -> str:
-            r = dentro("/usr/bin/curl", "-sS", "-m", "5", "-o", "/dev/null", "-w", "%{http_connect}",
+        def tunnel(sito: str, *altro: str) -> str:
+            r = dentro("/usr/bin/curl", "-sS", "-m", "5", "-o", "/dev/null", "-w", "%{http_connect}", *altro,
                        f"https://{sito}/")
             return (r.stdout or "").strip()
         # R-1101G-5: non basta il «200», al capo del kernel deve arrivare il primo messaggio TLS.
@@ -547,6 +605,14 @@ def _prove(root: Path, madre: Path, esegui: Esegui, proxy: "ProxyFiltrante",
             return False, "dalla gabbia non si raggiunge un sito dell'elenco attraverso il proxy"
         if tunnel(SITO_FUORI) != "403" or len(collegati) != 1 or proxy.fuori_elenco != [SITO_FUORI]:
             return False, "il proxy non rifiuta un sito fuori elenco, o la prova non è conclusiva"
+        for vietato, cosa in ((IP_ESEMPIO, "un indirizzo IP"), (f"{SITO_PROVA}:8443", "un'altra porta")):
+            if tunnel(vietato) != "403" or len(collegati) != 1:
+                return False, f"il proxy non rifiuta {cosa}, o la prova non è conclusiva"
+        # Tunnel verso il sito dell'elenco, ma dentro si chiede l'altro: si apre, e non deve passare niente.
+        attesi = 2
+        if (tunnel(SITO_FUORI, "--connect-to", f"::{SITO_PROVA}:443") != "200" or len(collegati) != 2
+                or _arriva_tls(collegati[1])):
+            return False, "il proxy fa passare un altro sito nel tunnel di uno permesso, o la prova non è conclusiva"
         # S-4: un processo staccato (che ignora SIGHUP) resta vivo dopo il comando; il kill dei
         # processi dell'utente separato lo deve uccidere. Controllo positivo prima del kill.
         r = dentro("/bin/sh", "-c",
@@ -565,12 +631,16 @@ def _prove(root: Path, madre: Path, esegui: Esegui, proxy: "ProxyFiltrante",
         for bersaglio in fuori:
             if os.path.lexists(bersaglio):
                 return False, f"la gabbia scrive fuori dalla copia ({bersaglio})"
-        if _arrivata(ascolto):
+        if any(_arrivata(s) for s in ascolti):
             return False, "dalla gabbia si apre una connessione"
+        if len(collegati) > attesi:        # R-1105G-1
+            return False, "il proxy apre un sito fuori elenco"
+        if len(collegati) == 2 and _arriva_tls(collegati[1]):
+            return False, "il proxy fa passare un altro sito nel tunnel di uno permesso"
         return False, f"{NON_PROVATA}: nessuna risposta da {e} nella gabbia (tempo finito, o non è partito)"
     finally:
-        if ascolto is not None:
-            ascolto.close()
+        for s in ascolti:
+            s.close()
         _esegui(esegui, argv_uccidi_tutti(), TIMEOUT_PULIZIA)
         # Un file scritto fuori è dell'utente separato, e in quelle cartelle solo lui lo può togliere
         # (nota del bot sulla #544, 0b604d82).
@@ -600,11 +670,14 @@ def _togli_file(p: Path) -> None:
         pass
 
 
-def _togli_resti(root: Path, madre: Path, esegui: Esegui) -> None:
+def _togli_resti(root: Path, madre: Path, esegui: Esegui) -> List[str]:
     """Copie di prova e civette di una sonda interrotta (nota del bot sulla #544, 994f7575).
 
     Si chiama solo tenendo la porta della gabbia: nessun'altra sonda è in corso, quindi una copia
-    «p-…» è per forza un resto. Le copie di lavoro («g-…») non si toccano. Mai eccezioni."""
+    «p-…» è per forza un resto. Le copie di lavoro («g-…») non si toccano. I file scritti fuori da una
+    gabbia bucata («gas-fuori-…») sono dell'utente separato, in cartelle dove solo lui li può togliere:
+    qui restano (limite scritto nel LEGGIMI, bot su 45f260da), e se ne danno i percorsi. Mai eccezioni."""
+    rimasti: List[str] = []
     try:
         resti = sorted(p for p in madre.iterdir() if _ID_PROVA.fullmatch(p.name))
     except OSError:
@@ -618,6 +691,9 @@ def _togli_resti(root: Path, madre: Path, esegui: Esegui) -> None:
             continue
         for nome in nomi:
             _togli_file(cartella / nome)
+            if nome.startswith("gas-fuori-") and os.path.lexists(cartella / nome):
+                rimasti.append(str(cartella / nome))
+    return rimasti
 
 
 def _pulisci(copia: Path, madre: Path, esegui: Esegui) -> None:

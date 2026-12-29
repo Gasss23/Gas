@@ -95,3 +95,5 @@ gas_regole.md
 
 # Gabbia dei comandi (fetta 2a): file civetta della sonda, tolto a fine prova
 .gas_gabbia_civetta*
+# Comandi sul Mac, fetta 3: STOP, diario e diff dei lavori nella gabbia
+.gas_gabbia/

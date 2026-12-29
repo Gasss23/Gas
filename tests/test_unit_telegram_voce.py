@@ -1474,6 +1474,8 @@ def test_coda_e_ferma_dall_operatore(tg, monkeypatch, testo, atteso):
     """Coda dei compiti (M1, 18-12): /coda mostra la coda, /ferma ferma il compito in corso e
     svuota la coda; risponde il codice, nessun turno del modello."""
     from modules import sottofondo
+    from modules.gabbia import lavoro
+    monkeypatch.setattr(lavoro, "ferma", lambda root: (True, ""))   # mai la cartella vera (R-1111G-2)
     chiamate = []
     monkeypatch.setattr(sottofondo, "elenco_coda", lambda root, titoli=True: chiamate.append(
         ("coda", root)) or ("ELENCO CODA" if titoli else "SENZA TITOLI"))
@@ -1507,6 +1509,7 @@ def test_coda_solo_comando_nudo(testo, monkeypatch):
     monkeypatch.setattr(bot, "_BOT_USERNAME", "GasBot")
     assert bot.comando_coda(testo) is None
     assert bot.comando_coda("/ferma@GasBot") == "ferma" and bot.comando_coda(None) is None
+    assert bot.comando_coda("/ferma!") == bot.comando_coda("/Ferma ...") == "ferma" and bot.comando_coda("/fermare") is None
 
 
 @pytest.mark.parametrize("tipo", ["group", "supergroup", "channel", None])
