@@ -91,6 +91,12 @@ GATE_ALLOWLIST: dict[str, GateClass] = {
     # la richiesta la crea SOLO il comando /fida dell'operatore (il kernel nega la chiamata
     # dal modello prima del cancello); sempre alla firma coi bottoni, con la scheda.
     "fida_contatto":          GateClass.IRREVERSIBLE,
+    # Ricerca sul web (reports/proposta_ricerca_web.md, 22-12): solo lettura, liberi a turno
+    # pulito, alla firma dopo una lettura esterna (una query o un indirizzo composti dopo
+    # aver letto CRM, file o pagine possono portare fuori dati). Eccezione del kernel: un
+    # indirizzo identico a un risultato di cerca_web dello stesso turno resta libero.
+    "cerca_web":              GateClass.UNCERTAIN,
+    "leggi_pagina":           GateClass.UNCERTAIN,
     "browser_scrape":         GateClass.UNCERTAIN,
     "send_email":             GateClass.IRREVERSIBLE,
     "send_dm":                GateClass.IRREVERSIBLE,
@@ -117,6 +123,8 @@ UNTRUSTED_INPUT_TOOLS: frozenset[str] = frozenset({
     # CRM (23-11): note e nomi li scrive l'operatore, ma possono venire da messaggi dei
     # clienti copiati: dopo una lettura del CRM i tool UNCERTAIN vanno alla firma.
     "crm_consulta",
+    # Ricerca sul web (22-12): titoli, descrizioni e pagine sono testo di terzi.
+    "cerca_web", "leggi_pagina",
 })
 
 # Tool che leggono un percorso: stesso controllo per NOME di read_file (_check_path_arg).
@@ -345,6 +353,7 @@ _LIVELLO3_PREFISSI: tuple[str, ...] = (
     ".gas_memory", ".gas_history", ".gas_knowledge", ".gas_vectors", ".gas_tokens",
     ".gas_claude_cli_uso", ".gas_richieste_uso", ".gas_notifiche_uso", ".gas_notte",
     ".gas_richieste_esiti", ".gas_richieste_comandi", ".gas_richieste_letti_voce",  # #435 V-3
+    ".gas_gabbia",  # comandi sul Mac, fetta 3: STOP, diario e diff dei lavori nella gabbia
     ".gas_sottofondo",  # audit notturno 10 nov: compiti in sottofondo, mai scrivibili da Gas
     ".gas_voce_uso",  # R8: il conto del tetto giornaliero della voce
     "gate_config", "venv", ".venv",
@@ -400,7 +409,7 @@ _CHIAVE_PRIVATA_RE = re.compile(
     # Bot #202 V-1: anche i fornitori che Gas usa (openrouter, elevenlabs, voice, claude)
     # e altri comuni (discord, gitlab, npm, pypi, huggingface).
     r"|(gh|github|hf|openai|anthropic|gemini|groq|mistral|cohere|slack|telegram|bot|o?auth"
-    r"|openrouter|elevenlabs|voice|daily|claude|discord|gitlab|npm|pypi|huggingface)"
+    r"|openrouter|elevenlabs|voice|daily|claude|gabbia|discord|gitlab|npm|pypi|huggingface)"
     r"[-_. ]*(token|key)s?"  # verifica esterna #202 V-1: anche bot.token, telegram.token
     r"|keys?\.(txt|json|ya?ml)"
     r"|private[-_ ]*keys?|privkeys?|(ssh|deploy)[-_ ]*keys?|rsa_keys?"
@@ -843,6 +852,12 @@ def gate_classify(tool_name: Any, args: Any) -> GateClass:
             if (set(parsed) - {"passo", "esito"} or parsed.get("esito") not in ("fatto", "fallito")
                     or isinstance(passo, bool) or not isinstance(passo, int)
                     or not 1 <= passo <= SEGNA_PASSO_MAX):
+                return GateClass.DENY
+
+        elif tool_name in ("cerca_web", "leggi_pagina"):
+            # ricerca sul web: un solo argomento testuale, niente altro
+            chiave = "query" if tool_name == "cerca_web" else "url"
+            if set(parsed) != {chiave} or not isinstance(parsed[chiave], str):
                 return GateClass.DENY
 
         elif tool_name == "manutenzione":

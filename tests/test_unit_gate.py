@@ -359,6 +359,7 @@ class TestNFKC:
     ".gas_sottofondo/20261110-000000-abcdef.json", ".gas_sottofondo/attivo.json",
     ".gas_sottofondo/x.passi", ".gas_sottofondo/x.ferma", ".gas_sottofondo/.lock",
     "./.GAS_SOTTOFONDO/nuovo.json", "dati/../.gas_sottofondo/x.json",
+    ".gas_gabbia/STOP", ".gas_gabbia/g-0123456789abcdef.diff",  # comandi sul Mac, fetta 3
     "VENV/bin/activate", "sub/../venv/bin/activate",
 ])
 def test_write_catena_di_avvio_deny(path):
@@ -650,6 +651,7 @@ def test_v2_181_nomi_simili_restano_leggibili(path):
                                   # D3: altri fornitori senza estensione, separatore ripetuto,
                                   # copie e liste di password, cartella della CLI GitHub
                                   "bot_token", "auth_token", "telegram_token", "slack_token",
+                                  "gas_github_token", "claude_gabbia_token",  # comandi sul Mac, fette 3 e 5
                                   "mistral_key", "cohere_key", "oauth_token", "api  key", "api__key",
                                   "seed  phrase", "mnemonic.json", "passwords_backup.txt",
                                   "password_list.txt", "password-prod.csv", "passwords copy.txt",
