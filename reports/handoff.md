@@ -6,9 +6,9 @@
 
 ## §0 DECISIONI UMANE RICHIESTE
 
-1. Merge della PR #570 (https://github.com/Gasss23/Gas/pull/570): dopo CI, bot, verifica esterna e secondo passaggio di M1. È una fetta di sicurezza e tocca `scripts/` (solo il LEGGIMI). Non è urgente: serve prima del primo `/proponi_…`, che senza l'account GitHub di Gas non c'è.
+1. Merge della PR #570 (https://github.com/Gasss23/Gas/pull/570): lo fa M1. Il secondo passaggio c'è già su 75211eb3 (https://github.com/Gasss23/Gas/pull/570#issuecomment-8174030173, APPROVATO CON RISERVE); M1 non lo rifà se la testa nuova aggiunge solo main e i report, ed è così (§1). Mancano CI, bot e verifica esterna sulla testa nuova.
 2. **Prova di revoca del token di Claude**, prima del primo lavoro vero (passi in `scripts/gabbia/LEGGIMI.md`): se un token non si può revocare, il rischio che esca dalla gabbia diventa MEDIA e ci si ferma.
-3. PR a parte sulla macchina di controllo, da assegnare (M1): `python3 -I -c` al posto di `python3 -c` nei due hook `promemoria_end.sh` e `review_gate.sh`. Raccomandazione: sì.
+3. PR a parte sulla macchina di controllo (`python3 -I -c` nei due hook `promemoria_end.sh` e `review_gate.sh`): assegnata da M1 a questa sotto-chat, in preparazione.
 4. Regola di merge per il codice di Gas (§8 della proposta): il merge resta all'operatore anche col verdetto pulito. Raccomandazione: sì.
 5. Account GitHub di Gas, solo se si vuole usare `/proponi_…` (passi in `scripts/gabbia/LEGGIMI.md`).
 
@@ -23,28 +23,31 @@
 - **S-4 BASSA di M1** (file di test e requisiti proponibili): `NON CAMBIATA — limite dichiarato, i file sono segnati e il LEGGIMI vieta di lanciare i test sul Mac`.
 - **Cosmetiche** di bot e verifica esterna: `CHIUSE` in 74960c3b. Una copia senza diario non è un lavoro interrotto; un processo morto senza avvisare lascia una riga nel log.
 - **Stato snellito**: le voci di #561, #562, #564 e #567 sono in `reports/stato_storico.md`; nello stato resta una riga con quello che è aperto.
+- **Main riunito** (d8ea6063): #547 e #548. Conflitti solo nei report; il codice della fetta non cambia: `git diff` del codice rispetto a main ha la stessa impronta (`git patch-id`) prima e dopo, 7df5104e6b85e2a7 per moduli, test e script, ac3bf07e13a351cf per `gas.py`.
+- **Giri su 75211eb3**, nessuna ALTA o MEDIA: bot neutral, APPROVATO CON RISERVE (https://github.com/Gasss23/Gas/pull/570#pullrequestreview-6539781157: V-1 BASSA, V-2 e V-3 COSMETICHE); secondo passaggio di M1 APPROVATO CON RISERVE (https://github.com/Gasss23/Gas/pull/570#issuecomment-8174030173: S-1 BASSA, S-2, S-3 e S-4 COSMETICHE). `DEFERITE` a una PR dopo, perché M1 mergia questa senza rifare il passaggio solo se il codice non cambia. La verifica esterna su 75211eb3 è APPROVATO CON RISERVE (https://github.com/Gasss23/Gas/pull/570#issuecomment-8174318732: V-1 BASSA, il conflitto con main, chiusa dal merge; V-2 BASSA e V-5 COSMETICA, uguali a V-1 e V-3 del bot; V-3 e V-4 COSMETICHE, `DEFERITE` alla stessa PR; V-6 COSMETICA, righe superate in «Da fare sul Mac», corretta nello stato).
+- **Riserve finali di #547 e #548** nello stato: `FATTA`. Il bot aveva segnalato che non c'erano (https://github.com/Gasss23/Gas/pull/547#pullrequestreview-6539723354, https://github.com/Gasss23/Gas/pull/548#pullrequestreview-6539830246).
 
 ---
 
 ## §2 GIT DIFF --STAT (sessione)
 
-BASE = 023dacfa (merge-base con main).
+BASE = 5286da4b (merge-base con main).
 
 ```
- .claude/agents/memoria_revisore.md |   5 +++++
+ .claude/agents/memoria_revisore.md |   7 ++++++
  gas.py                             |   2 +-
- modules/gabbia/lavoro.py           |  41 +++++++++++++++++++++++----------
- modules/gabbia/proposta.py         |  17 +++++++++-----
+ modules/gabbia/lavoro.py           |  41 ++++++++++++++++++++++----------
+ modules/gabbia/proposta.py         |  17 ++++++++-----
  reports/bacheca.md                 |   1 +
- reports/diff_sessione.md           |  21 +++++++----------
+ reports/diff_sessione.md           |  23 +++++++++---------
  reports/handoff.md                 | n/d
  reports/roadmap.md                 |   2 +-
- reports/stato_progetto.md          |  77 +++++++++++++++++---------------------------------------------
- reports/stato_storico.md           |  52 ++++++++++++++++++++++++++++++++++++++++++
- reports/ultimo_report.md           |  47 +++++++++++++++++---------------------
+ reports/stato_progetto.md          | 106 +++++++++++++++++++++------------------------------------------------------------
+ reports/stato_storico.md           |  56 +++++++++++++++++++++++++++++++++++++++++++
+ reports/ultimo_report.md           |  72 ++++++++++++++++++++++++++++---------------------------
  scripts/gabbia/LEGGIMI.md          |   4 +++-
- tests/test_unit_gabbia_lavoro.py   |  50 +++++++++++++++++++++++++++++++++++++++++
- tests/test_unit_gabbia_proposta.py |  34 ++++++++++++++++++++++------
+ tests/test_unit_gabbia_lavoro.py   |  50 ++++++++++++++++++++++++++++++++++++++
+ tests/test_unit_gabbia_proposta.py |  34 ++++++++++++++++++++------
 ```
 
 NB: la riga di `reports/handoff.md` porta `n/d` (il suo conteggio non è misurabile mentre si scrive) e la riga di totale è tolta (regola «n/d», decisione dell'operatore del 24-10).
@@ -52,6 +55,8 @@ NB: la riga di `reports/handoff.md` porta `n/d` (il suo conteggio non è misurab
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+d8ea6063 Merge remote-tracking branch 'origin/main' into claude/mac-gabbia-fetta7
+75211eb3 docs(fine-task): #570, note dopo la #567, verdetti da #1145-G a #1148-G; voci mergiate nello storico, stato e report
 8d26083f fix(gabbia): niente PR da una raccolta incompleta, file esclusi da .gitignore detti nella PR
 40e75e56 Merge remote-tracking branch 'origin/main' into claude/mac-gabbia-fetta7
 03fd5331 chore(revisore): memoria review #1145-G e #1146-G
@@ -62,7 +67,7 @@ NB: il commit di fine-task che contiene questo file non compare in questo log, p
 
 ## §4 VERDETTO DEL REVISORE (per commit motore)
 
-Commit 74960c3b (`/blocca` e cosmetiche): review #1145-G su una prima versione, mai messa in un commit, e #1146-G su quella committata. Commit 8d26083f (S-2 e S-3 di M1): review #1147-G su una prima versione, mai messa in un commit, e #1148-G su quella committata. 03fd5331 è la memoria del revisore; il merge 40e75e56 porta main (#567) senza conflitti e senza cambiare file rispetto al ramo. Verdetti integrali; tolte solo le note per chi committa, che il revisore ha messo fuori dal verdetto.
+Commit 74960c3b (`/blocca` e cosmetiche): review #1145-G su una prima versione, mai messa in un commit, e #1146-G su quella committata. Commit 8d26083f (S-2 e S-3 di M1): review #1147-G su una prima versione, mai messa in un commit, e #1148-G su quella committata. 03fd5331 è la memoria del revisore; il merge 40e75e56 porta main (#567) senza conflitti e senza cambiare file rispetto al ramo; 75211eb3 sono i report. Merge d8ea6063 (main con #547 e #548): review #1150-G. Verdetti integrali; tolte solo le note per chi committa, che il revisore ha messo fuori dal verdetto.
 
 Review #1145-G:
 
@@ -199,16 +204,54 @@ Nel codice cambia solo il controllo della scheda: per il resto vale il verdetto 
 - Kernel non rilanciato: `gas.py` è uguale a quello della #1147-G, dove era 1453 PASS.
 - Il giro da utente senza privilegi: la mia cartella di prova è chiusa a tutti tranne root.
 
+Review #1150-G:
+
+## VERDETTO: APPROVATO CON RISERVE
+
+Review #1150-G — merge di main (5286da4b, con #547 e #548) in `claude/mac-gabbia-fetta7` sopra 75211eb3, in stage. 13 file, +1416/−20, hash 3c1a62dd8757aae476ffd2cbabdbedbb294bd58aec3a36f7853b945275fc5f63, uguale prima e dopo la review. Nessuna riserva ALTA, MEDIA o BASSA; due COSMETICHE, solo in `reports/stato_progetto.md`.
+
+**1. Il merge non cambia il codice della fetta**
+- La modifica del ramo rispetto a main è la stessa prima e dopo il merge. Il patch-id coincide per `modules`, `tests`, `scripts`, `brains`, hook, perimetro e CI (7df5104e6b85e2a7), e per `gas.py` (ac3bf07e13a351cf).
+- I file di codice cambiati solo da main sono uguali a main. `gas.py` e la memoria del revisore sono uguali all'unione automatica. Nessun conflitto residuo, nessun marcatore.
+- La testa nuova aggiunge quindi solo main e i report, che è la condizione posta da M1.
+
+**Elementi esaminati**
+- `gas.py:9193` — `lavora_cmd` passa `esito.incompleto` a `perche_no` prima di offrire `/proponi_`. È l'unica riga di `gas.py` che il ramo cambia rispetto a main. Rischio: unione automatica che pesta il codice della ricerca web. Esito: ok, main tocca altre funzioni.
+- `gas.py:6534` — `_web_da_firmare`, arrivata da main, decide quando una ricerca va alla firma. Rischio: incontro con la strada di `/lavora` e `/proponi_`. Esito: ok, le due strade non si toccano.
+- `modules/gabbia/lavoro.py:786` — dopo `/blocca` non parte nemmeno la raccolta. Rischio: controllo perso nel merge. Esito: ok, identico a 75211eb3.
+- `modules/gabbia/lavoro.py:832` — la scheda scrive `incompleto` ed `esclusi`. Rischio: campi persi nel merge. Esito: ok, identico.
+- `modules/gabbia/proposta.py:204` — rifiuto delle raccolte incomplete. L'ho provato su quattro file toccati da main (`modules/web/cerca.py`, `brains/claude_cli.py`, la sonda e il test nuovo). Esito: ok, si possono proporre se la raccolta è completa e sono rifiutati se è incompleta.
+- `modules/gabbia/proposta.py:169` — ambiente chiuso del git della PR. Rischio: la chiave del motore di ricerca arriva a quel git. Esito: ok, prova vera con una chiave finta nell'ambiente, che lì non compare.
+- `modules/gabbia/rete.py:38` — elenco dei siti permessi dalla gabbia. Rischio: il motore di ricerca raggiungibile da dentro. Esito: ok, `api.search.brave.com` non c'è.
+- `modules/web/cerca.py:53` — indirizzo fisso del motore. Rischio: la gabbia carica questo modulo. Esito: ok, con i tre moduli della gabbia caricati `modules.web.cerca` non risulta importato.
+
+**2. Report**
+- **Niente perso:** in stato e storico non manca nessun identificativo di main o del ramo (numeri di PR, riserve, commenti, sigle dei commit).
+- **Righe cambiate:** le righe di main che non sono uguali nello stato sono aggiornate lì oppure intere in `reports/stato_storico.md`.
+- **Doppioni:** nessuno nuovo in stato, storico e bacheca.
+- **Voci #547 e #548:** vere. Date e sigle dei merge confermate da GitHub. Riserve confrontate con i verdetti di M1 (issuecomment-8173254563, issuecomment-8173474869) e del bot (pullrequestreview-6539723354, pullrequestreview-6539830246).
+- **Voce #570:** vera, salvo le due riserve sotto. Confrontata con M1 (issuecomment-8174030173) e bot (pullrequestreview-6539781157).
+- **Gabbia da non reinstallare:** vero. Fra db9f6b12, installato sul Mac, e questo albero in `scripts/gabbia/` cambia solo il LEGGIMI.
+
+**Riserve**
+- **R-1150G-1 COSMETICA** (`reports/stato_progetto.md:141`): «V-2 e V-3 COSMETICHE, il diario di una copia rimasta e un commento in `proposta.py`» ha l'ordine invertito. Nel verdetto del bot la V-2 è il commento in testa a `proposta.py`, la V-3 è il diario.
+- **R-1150G-2 COSMETICA** (`reports/stato_progetto.md:183`): la fetta sugli hook passa da «da assegnare» a «assegnata da M1 alla sotto-chat della gabbia (29-12)» senza una fonte. Non ne ho trovata in bacheca, in `reports/lavoro_parallelo.md` o nei commenti letti. Va indicata, per esempio «messaggio di M1 del 29-12».
+
+**Antipattern (CLAUDE.md §5):** nessun taglio diretto della cronologia e nessun output di strumenti simulato nella parte del ramo; tetti e guardrail non toccati.
+
+**Rischio escluso, non verificato:**
+- Non ho rilanciato la suite, come richiesto: era ancora in corso e l'esito non è in questo verdetto.
+- Non ho riesaminato a fondo il codice di #547 e #548, già passato da revisore, bot e M1 nelle sue PR: qui ho guardato solo l'incontro con la gabbia.
+- macOS e la vera API di Brave non sono provati.
+
 ## §5 DELTA TEST DEL MOTORE
 
-Prima = main (023dacfa), dopo = albero di 8d26083f.
+Prima = main; i file della gabbia in 5286da4b sono uguali a quelli di 023dacfa, dove li ho misurati. Dopo = albero del merge d8ea6063.
 
-- `tests/test_unit_gabbia_lavoro.py`: `317 passed, 1 skipped` → `323 passed, 1 skipped`.
-- `tests/test_unit_gabbia_proposta.py`: `150 passed` → `158 passed`.
-- `tests/test_unit_gabbia.py`: `175 passed, 3 skipped`, invariato.
-- Insieme largo (le suite `test_unit_` di telegram, sottofondo, claude_cli, gate, voce, voice, manutenzione, dotenv, richieste, web_proxy e gabbia, 19 file): `3674 passed, 5 skipped` → `3682 passed, 5 skipped`, prima dell'ultima cosmetica, che aggiunge 6 casi alla sola suite della proposta.
-- gabbia + gabbia_lavoro + gabbia_proposta da utente senza privilegi (uid 65534): `644 passed, 2 skipped` → `652 passed, 2 skipped`, sullo stesso albero dell'insieme largo.
-- Kernel: `=== RIEPILOGO: 1453 PASS, 0 FAIL ===`, invariato.
+- `tests/test_unit_gabbia_lavoro.py`: `317 passed, 1 skipped` → `323 passed, 1 skipped`; `tests/test_unit_gabbia_proposta.py`: `150 passed` → `158 passed`; `tests/test_unit_gabbia.py`: `175 passed, 3 skipped`, invariato. Misurati su 8d26083f, stessi file.
+- Insieme largo (le suite `test_unit_` di telegram, sottofondo, claude_cli, gate, voce, voice, manutenzione, dotenv, richieste, web_proxy, web_cerca e gabbia, 20 file), sull'albero unito: `3764 passed, 5 skipped`.
+- gabbia + gabbia_lavoro + gabbia_proposta da utente senza privilegi (uid 65534), sull'albero unito: `658 passed, 2 skipped`.
+- Kernel, sull'albero unito: `=== RIEPILOGO: 1471 PASS, 0 FAIL ===`. Erano 1453 prima di #547 e #548; questa PR non ne aggiunge.
 - 17 mutanti miei sul codice nuovo: tutti uccisi; due erano vivi al primo giro e hanno chiesto un test migliore.
 
 ## §6 STATO CI
@@ -216,20 +259,27 @@ Prima = main (023dacfa), dopo = albero di 8d26083f.
 Run sul ramo al momento della scrittura (`gh api repos/Gasss23/Gas/actions/runs?branch=claude/mac-gabbia-fetta7`):
 
 ```
+52443902149 verifica-bot 75211eb3 completed success
+52443868526 verifica-bot 75211eb3 completed skipped
+52443868178 verifica-bot 75211eb3 completed skipped
+52443865681 CI 75211eb3 completed success
 52442266438 verifica-bot 03fd5331 completed skipped
 52437585037 CI 03fd5331 completed success
 ```
 
-- 74960c3b: nessuna run su questo SHA; viaggia nello stesso push di 03fd5331.
-- 03fd5331: run propria; verde.
-- 40e75e56 e 8d26083f: nessuna run su questi SHA; viaggiano nello stesso push di questo commit di report, e il loro albero lo prova la sua run.
+- 74960c3b: nessuna run su questo SHA; viaggia nello stesso push di 03fd5331, che ha la sua, verde.
+- 40e75e56 e 8d26083f: nessuna run su questi SHA; viaggiano nello stesso push di 75211eb3, e il loro albero lo prova la sua run.
+- 75211eb3: CI verde; `verifica-bot` neutral.
+- d8ea6063 (merge): nessuna run su questo SHA; viaggia nello stesso push di questo commit di report.
 - Commit di questo giro: run non ancora disponibile alla scrittura dell'handoff.
-- 42b5072a (testa della #567 al merge): run 52430391110, verde; `verifica-bot` neutral.
-- Bot: parte con l'etichetta `verifica`, messa dopo questo push.
 
 ## §7 RISERVE APERTE
 
-- Da fare su questa testa: CI, bot, verifica esterna, secondo passaggio di M1.
+- Da fare su questa testa: CI, bot e verifica esterna.
+- Per una PR dopo (dettagli nella riga della #570 in `reports/stato_progetto.md`):
+  - S-1 BASSA, S-2, S-3 e S-4 COSMETICHE di M1 su 75211eb3;
+  - V-1 BASSA, V-2 e V-3 COSMETICHE del bot su 75211eb3; V-2 BASSA e V-5 COSMETICA della verifica esterna sono le stesse; V-3 e V-4 COSMETICHE della verifica esterna;
+  - R-1149G-1 BASSA e R-1149G-2 COSMETICA del revisore, trovate provando le correzioni delle note del bot, che non sono in questa PR.
 - S-4 BASSA di M1 sulla #567: limite dichiarato.
 - Hook con `python3 -c` senza `-I`: PR a parte, decisione 3 del §0.
 - S-1 di M1 sulla #561, resto: il token di Claude della gabbia può uscire verso `github.com` e i registri; diventa MEDIA se non si può revocare, decisione 2 del §0.

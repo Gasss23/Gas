@@ -8,5 +8,6 @@
 - `reports/roadmap.md`, `reports/bacheca.md`: #567 mergiata.
 - `.claude/agents/memoria_revisore.md`: righe delle review.
 - `reports/ultimo_report.md`, `reports/handoff.md`, `reports/diff_sessione.md`: report di fine task.
+- Merge di main (#547 e #548): conflitti solo nei report; riserve finali delle due PR nello stato.
 
 Nota: questo file si riscrive a ogni sessione; la storia completa sta in git.
